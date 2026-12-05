@@ -17,12 +17,12 @@ Para retomar: "continúa con el ROADMAP" → seguir desde la primera casilla sin
 - [x] Geometrías y materiales compartidos; máquinas construidas una vez al inicio
 - [x] Paso fijo con subpasos de 1/240 (máx. 3 pasos de 1/60 por frame), cero allocations en el bucle
 - [x] Cuerpos que se duermen + fase amplia por cajas (AABB) de colisionadores
-- [x] Máx. 3 objetos activos (el más viejo se derrite por el agujero); esquirlas en InstancedMesh (60), partículas 200 (128 chispas + 72 gotas)
+- [x] Máx. 3 objetos activos (el más viejo se derrite por el agujero); esquirlas en InstancedMesh (64), partículas 200 (128 chispas + 72 gotas)
 - [x] Slider solo cambia parámetros (1 vez por frame); háptica máx. 1 cada 60 ms; audio con buses/reverb creados una vez y polifonía 8
 - [x] Calidad adaptativa (>18 ms → resolución, bloom, partículas, sombras)
 - [x] Overlay de debug oculto (5 toques en el título)
-- [ ] Pool de fluido (400 partículas) y nivel de calidad para MarchingCubes (llega con la prensa de la fase 3)
-- [ ] Hash espacial para el fluido
+- [x] Nivel de calidad para MarchingCubes (`Q.mcRes` 32/28/22) en el orden pedido
+- [ ] Pool de fluido (400) + hash espacial → se hacen junto con la prensa (fase 3)
 
 ## Fase 2 — Interfaz súper simple
 - [ ] Barra inferior con 3 cosas: círculo con mini vista 3D del material → hoja de tarjetas grandes · SOLTAR grande · ícono de máquina

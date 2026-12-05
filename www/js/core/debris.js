@@ -1,7 +1,7 @@
 'use strict';
 /* ====================== escombros: esquirlas y cubitos (pools fijos, un InstancedMesh por tipo) ====================== */
 const _m4=new THREE.Matrix4(),_q=new THREE.Quaternion(),_v=new V3(),_s=new V3(),_e=new THREE.Euler(),_c=new THREE.Color();
-const SHARD_MAX=60, CUBE_MAX=44, DEB_LIFE=5.2;
+const SHARD_MAX=64, CUBE_MAX=44, DEB_LIFE=5.2;
 // esquirla irregular (celda convexa tipo Voronoi): envolvente convexa de puntos al azar, caras planas = bordes afilados
 const shardGeo=(()=>{ let sd=9137; const r=()=>(sd=(sd*16807)%2147483647)/2147483647; const pts=[];
   for(let i=0;i<11;i++){ const th=r()*TAU,ph=Math.acos(r()*2-1),rad=.55+r()*.5; pts.push([Math.sin(ph)*Math.cos(th)*rad*1.45,Math.cos(ph)*rad*.6,Math.sin(ph)*Math.sin(th)*rad]); }
