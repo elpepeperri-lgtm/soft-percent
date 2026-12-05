@@ -33,7 +33,7 @@ Para retomar: "continúa con el ROADMAP" → seguir desde la primera casilla sin
 
 ## Fase 3 — Máquinas realistas (cada una con su técnica, siempre conserva volumen)
 - [ ] Prensa hidráulica: acero oscuro, tornillos, pistón de cromo, manómetro; aplasta → el exceso sale como fluido PBF/SPH con MarchingCubes (28–32) → charco heightfield que gotea por el borde; 0 % explota y el manómetro salta
-- [ ] Extrusora tipo Play-Doh: émbolo con manivela que se empuja deslizando; moldes estrella/corazón/flor/espiral; tira continua (sweep sobre cuerda verlet 40–60 nodos) que se enrolla; die swell, punta redonda; duro se agrieta, blando se desparrama
+- [x] Extrusora tipo Play-Doh: émbolo con manivela que se empuja deslizando; moldes estrella/corazón/flor/espiral; tira continua (sweep sobre cuerda verlet 40–60 nodos) que se enrolla; die swell, punta redonda; duro se agrieta, blando se desparrama
 - [ ] Hilo cortador: marco tenso, alambre que baja con el dedo y se curva; corte real de malla por plano con tapa interior por material; mitades con jiggle; rebanar cada vez más fino
 - [ ] Cortador de cubos: rejilla tensa; el material la atraviesa poco a poco en columnas que se separan en cubitos imperfectos (caras de corte reales) uno por uno; la arena se desmorona
 - [ ] Rodillo de amasar: madera con mangos, mármol con harina; la masa se vuelve lámina (heightfield con grosor), bordes que se agrietan, rebote elástico, huella; cortador de galletas

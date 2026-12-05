@@ -12,4 +12,4 @@ const MATS=[
 ];
 for(const m of MATS) m.splat[4]=m.metal?1:0; // el charco sabe si es metal
 const SHAPES=['Cápsula','Esfera','Cubo','Estrella','Osito','Gota','Dona'];
-const MOLDS=['★','♥','@'];
+const MOLDS=['★','♥','✿','@'];

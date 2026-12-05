@@ -45,7 +45,7 @@ canvas.addEventListener('pointerdown',e=>{ AU.init(); closePopups(); if(REPLAY.o
     if(TCH.body&&(TCH.mode==='grab'||TCH.mode==='drag'||TCH.mode==='press')&&h&&h.b===TCH.body){ TCH.mode='pinch'; const b=TCH.body; const w1=new V3(),w2=new V3(); worldOnPlane(pts[0].x,pts[0].y,w1); worldOnPlane(pts[1].x,pts[1].y,w2);
       TCH.pinch={axis:w2.clone().sub(w1).normalize(),mid:w1.clone().add(w2).multiplyScalar(.5),hd:Math.max(.15,w1.distanceTo(w2)*.5),d0:w1.distanceTo(w2)}; H.medium(); AU.squelch(.3,b.P.s,b.m,0,3); }
     else { endGesture(); TCH.mode='wipe'; AU.ragStart(); } return; }
-  const h=pickNear(pt.x,pt.y); if(h) startGrab(h,pt); else { TCH.mode='swipe'; TCH.cutDone=new Set(); } });
+  const h=pickNear(pt.x,pt.y); if(h) startGrab(h,pt); else { TCH.mode='swipe'; TCH.cutDone=new Set(); TCH.machUsed=false; } });
 canvas.addEventListener('pointermove',e=>{ const pt=TCH.ptrs.get(e.pointerId); if(!pt) return; const now=performance.now(),px=pt.x,py=pt.y,dt=Math.max(1,now-pt.hist[pt.hist.length-1][2]);
   pt.x=e.clientX; pt.y=e.clientY; pt.hist.push([pt.x,pt.y,now]); while(pt.hist.length>2&&now-pt.hist[0][2]>90) pt.hist.shift();
   const moved=Math.hypot(pt.x-pt.x0,pt.y-pt.y0), sp=Math.hypot(pt.x-px,pt.y-py)/dt;
@@ -55,6 +55,7 @@ canvas.addEventListener('pointermove',e=>{ const pt=TCH.ptrs.get(e.pointerId); i
   else if(TCH.mode==='pinch'&&TCH.pinch&&TCH.ptrs.size>=2){ let k=0; for(const q of TCH.ptrs.values()){ PTS[k++]=q; if(k>1) break; } const w1=_w1,w2=_w2; worldOnPlane(PTS[0].x,PTS[0].y,w1); worldOnPlane(PTS[1].x,PTS[1].y,w2); const P=TCH.pinch;
     P.axis.copy(w2).sub(w1).normalize(); P.mid.copy(w1).add(w2).multiplyScalar(.5); const nh=Math.max(.05,w1.distanceTo(w2)*.5); if(Math.abs(nh-P.hd)>.03&&AU.thr('pin',60)){ H.sel(); AU.squelch(.2,TCH.body.P.s,TCH.body.m,0,2); } P.hd=nh; }
   else if(TCH.mode==='wipe'){ cleanAt(pt.x,pt.y); AU.ragSet(sp*.6); if(AU.thr('wh',90)) H.light(); }
+  else if(TCH.mode==='swipe'&&machine.onTouch&&machine.onTouch('move',pt.x-px,pt.y-py)){ TCH.machUsed=true; } // la máquina usa el gesto (p. ej. empujar el émbolo)
   else if(TCH.mode==='swipe'&&sp>1.3){ for(const b of bodies){ if((b.state!=='free'&&b.state!=='hold')||TCH.cutDone.has(b)) continue; _v.set(b.c[0],b.c[1],b.c[2]).project(camera);
       const cx=(_v.x+1)/2*innerWidth,cy=(1-_v.y)/2*innerHeight,R=b.radMax*projScale(b.c)*.75; const ax=px,ay=py,bx=pt.x,by=pt.y,abx=bx-ax,aby=by-ay,t=clamp(((cx-ax)*abx+(cy-ay)*aby)/(abx*abx+aby*aby||1),0,1);
       if(Math.hypot(ax+abx*t-cx,ay+aby*t-cy)<R){ TCH.cutDone.add(b); setRay(ax,ay); const d1=ray.ray.direction.clone(); setRay(bx,by); const d2=ray.ray.direction.clone(); const N=d1.cross(d2).normalize();
@@ -65,7 +66,7 @@ function ptrUp(e){ const pt=TCH.ptrs.get(e.pointerId); if(!pt) return; TCH.ptrs.
     let wv=cr.multiplyScalar(vx*k).add(cu.multiplyScalar(-vy*k)); if(wv.length()>14) wv.setLength(14); if(wv.length()>.6){ for(let i=0;i<b.n;i++){ b.v[3*i]+=wv.x*.9;b.v[3*i+1]+=wv.y*.9;b.v[3*i+2]+=wv.z*.9; } AU.swish(screenPan(b.c[0],b.c[1],b.c[2])); H.medium(); }
     else AU.squelch(.2,b.P.s,b.m,0,3); b.toy=b!==cur; }
   else if(TCH.mode==='press'&&TCH.body){ AU.squelch(.4,TCH.body.P.s,TCH.body.m,0,4); H.light(); }
-  else if(TCH.mode==='swipe'&&TCH.ptrs.size===0&&!TCH.cutDone.size){ const dx=pt.x-pt.x0,dy=pt.y-pt.y0,dt=now-pt.t0;
+  else if(TCH.mode==='swipe'&&TCH.ptrs.size===0&&!TCH.cutDone.size&&!TCH.machUsed){ const dx=pt.x-pt.x0,dy=pt.y-pt.y0,dt=now-pt.t0;
     if(Math.hypot(dx,dy)<10&&dt<300) dropNow(); // tocar la escena vacía suelta
     else if(Math.abs(dx)>70&&Math.abs(dx)>2*Math.abs(dy)&&dt<600){ setMachine(S.machine+(dx<0?1:-1)); AU.swish(dx<0?.5:-.5); H.medium(); toast(machine.name); } } // deslizar a los lados cambia de máquina
   if(TCH.ptrs.size===0||TCH.mode==='pinch'||TCH.mode==='wipe') endGesture(); }

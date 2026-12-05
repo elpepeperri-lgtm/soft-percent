@@ -25,9 +25,16 @@ function cBox(cx,cy,cz,hx,hy,hz,rr=.02,o={}){ const c=mkCol({...o,cx,cy,cz,hx,hy
 function cCylY(cx,cy,cz,r,hh,o={}){ const c=mkCol({...o,cx,cy,cz,r,hh,ev(px,py,pz,O_){
     const dx=px-this.cx,dz=pz-this.cz,l=Math.sqrt(dx*dx+dz*dz)||1e-6,ax=l-this.r,ay=Math.abs(py-this.cy)-this.hh,sy=py>=this.cy?1:-1;
     const mx=ax>0?ax:0,my=ay>0?ay:0,out=Math.sqrt(mx*mx+my*my);
+    O_.vx=this.vx||0;O_.vy=this.vy||0;O_.vz=this.vz||0;
     if(out>0){O_.nx=dx/l*mx/out;O_.ny=sy*my/out;O_.nz=dz/l*mx/out;return out;}
     if(ax>ay){O_.nx=dx/l;O_.ny=0;O_.nz=dz/l;return ax;} O_.nx=0;O_.ny=sy;O_.nz=0;return ay; }});
   c.upd=()=>{c.bb=[c.cx-c.r,c.cy-c.hh,c.cz-c.r,c.cx+c.r,c.cy+c.hh,c.cz+c.r];}; c.upd(); return c; }
+// tubo vertical hueco (pared de grosor t): el barril de la extrusora
+function cTubeY(cx,cy,cz,rIn,t,hh,o={}){ const rm=rIn+t/2,R=rIn+t; return mkCol({...o,bb:[cx-R,cy-hh,cz-R,cx+R,cy+hh,cz+R],ev(px,py,pz,O_){
+    const dx=px-cx,dz=pz-cz,l=Math.sqrt(dx*dx+dz*dz)||1e-6,sr=l>=rm?1:-1,ax=Math.abs(l-rm)-t/2,ay=Math.abs(py-cy)-hh,sy=py>=cy?1:-1;
+    const mx=ax>0?ax:0,my=ay>0?ay:0,out=Math.sqrt(mx*mx+my*my); O_.vx=0;O_.vy=0;O_.vz=0;
+    if(out>0){O_.nx=sr*dx/l*mx/out;O_.ny=sy*my/out;O_.nz=sr*dz/l*mx/out;return out;}
+    if(ax>ay){O_.nx=sr*dx/l;O_.ny=0;O_.nz=sr*dz/l;return ax;} O_.nx=0;O_.ny=sy;O_.nz=0;return ay; }}); }
 function cHalfTube(){ const T=TUBE; return mkCol({tag:'tube',fr:.8,bb:[-T.R-T.t,T.y0,T.cz-T.R-T.t,T.R+T.t,T.y1,T.cz+.05],ev(px,py,pz,O_){
     const dz=pz-T.cz,l=Math.sqrt(px*px+dz*dz)||1e-6,a=Math.abs(l-T.R)-T.t,s=l>=T.R?1:-1; let d=a; O_.nx=px/l*s;O_.ny=0;O_.nz=dz/l*s;
     if(dz>d){d=dz;O_.nx=0;O_.ny=0;O_.nz=1;} if(T.y0-py>d){d=T.y0-py;O_.nx=0;O_.ny=-1;O_.nz=0;} if(py-T.y1>d){d=py-T.y1;O_.nx=0;O_.ny=1;O_.nz=0;} return d; }}); }

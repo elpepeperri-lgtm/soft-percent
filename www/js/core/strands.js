@@ -28,23 +28,35 @@ function strandsRender(){ if(!STR.length){ if(strGeo.drawRange.count) strGeo.set
 
 /* ====================== tiras de la extrusora (cuerdas con física, pool de 3) ====================== */
 const ROPES=[]; const RSP=.055; const NOZ0=new V3(0,1,0);
-function moldProfile(k){ const P=28,a=new Float32Array(P*2);
-  for(let i=0;i<P;i++){ const t=i/P*TAU; let r;
-    if(k===0){ const seg=TAU/5,u=((t%seg)+seg)%seg-seg/2; r=.075+.085*Math.pow(1-Math.abs(u)/(seg/2),1.4); a[2*i]=Math.sin(t)*r; a[2*i+1]=Math.cos(t)*r; }
-    else if(k===1){ const x=16*Math.pow(Math.sin(t),3),y=13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t); a[2*i]=x*.0095; a[2*i+1]=y*.0095+.02; }
-    else { r=.1+.045*Math.cos(t*4); a[2*i]=Math.cos(t)*r; a[2*i+1]=Math.sin(t)*r; } }
+function moldProfile(k){ const P=40,a=new Float32Array(P*2),K=1.3; // boquillas: 0 estrella · 1 corazón · 2 flor · 3 espiral
+  for(let i=0;i<P;i++){ const t=i/P*TAU; let r,x,y;
+    if(k===0){ const seg=TAU/5,u=((t%seg)+seg)%seg-seg/2; r=.07+.085*Math.pow(1-Math.abs(u)/(seg/2),1.5); x=Math.sin(t)*r; y=Math.cos(t)*r; }
+    else if(k===1){ x=16*Math.pow(Math.sin(t),3)*.0095; y=(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))*.0095+.02; }
+    else if(k===2){ r=.085+.06*Math.pow(Math.abs(Math.cos(t*2.5)),.7); x=Math.sin(t)*r; y=Math.cos(t)*r; }
+    else { r=.11+.04*Math.cos(t*3); x=Math.cos(t)*r; y=Math.sin(t)*r; }
+    a[2*i]=x*K; a[2*i+1]=y*K; }
   return a; }
-const MOLDP=[moldProfile(0),moldProfile(1),moldProfile(2)];
+const MOLDP=[moldProfile(0),moldProfile(1),moldProfile(2),moldProfile(3)];
 function profToPolar(pr,scale=1.12,pad=.02){ const N=72,out=new Float32Array(N); const P=pr.length/2;
   for(let k=0;k<N;k++){ const ang=-Math.PI+(k+.5)/N*TAU; let best=0; for(let i=0;i<P;i++){ const x=pr[2*i],z=-pr[2*i+1],a=Math.atan2(z,x); let da=Math.abs(a-ang); da=Math.min(da,TAU-da); if(da<TAU/P*1.2){ best=Math.max(best,Math.hypot(x,z)); } } out[k]=best*scale+pad; }
   return out; }
-class Rope{ constructor(){ this.max=90; this.N=0; this.x=new Float32Array(this.max*3); this.o=new Float32Array(this.max*3); this.pin=false; this.feed=0; this.P=28; this.used=false; const nv=this.max*this.P;
+function profArea(pr){ let A=0; const P=pr.length/2; for(let i=0;i<P;i++){ const j=(i+1)%P; A+=pr[2*i]*pr[2*j+1]-pr[2*j]*pr[2*i+1]; } return Math.abs(A)/2; }
+const hash2=(a,b)=>{ const s=Math.sin(a*12.9898+b*78.233)*43758.5453; return s-Math.floor(s); };
+// tira continua: barrido del perfil de la boquilla sobre una cuerda verlet (≤60 nodos), con tapas redondas en las dos puntas
+class Rope{ constructor(){ this.max=60; this.CAP=5; this.N=0; this.x=new Float32Array(this.max*3); this.o=new Float32Array(this.max*3); this.cf=new Float32Array(this.max); this.nid=new Float32Array(this.max); this.F=new Float32Array(this.max*9);
+    this.pin=false; this.feed=0; this.P=40; this.used=false; const R=this.max+2*this.CAP,nv=R*this.P;
     const g=this.geo=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(nv*3),3).setUsage(THREE.DynamicDrawUsage)); const idx=[];
-    for(let i=0;i<this.max-1;i++) for(let j=0;j<this.P;j++){ const a0=i*this.P+j,a1=i*this.P+(j+1)%this.P,b0=a0+this.P,b1=a1+this.P; idx.push(a0,a1,b0,a1,b1,b0); } g.setIndex(idx); g.setDrawRange(0,0); g.computeVertexNormals();
+    for(let i=0;i<R-1;i++) for(let j=0;j<this.P;j++){ const a0=i*this.P+j,a1=i*this.P+(j+1)%this.P,b0=a0+this.P,b1=a1+this.P; idx.push(a0,a1,b0,a1,b1,b0); } g.setIndex(idx); g.setDrawRange(0,0); g.computeVertexNormals();
     this.mesh=new THREE.Mesh(g,bodyMat(0)); this.mesh.castShadow=true; this.mesh.frustumCulled=false; this.mesh.visible=false; scene.add(this.mesh); }
-  reset(mi,mold){ this.mi=mi; this.N=0; this.pin=true; this.feed=0; this.dead=false; this.used=true; this.still=0; this.prof=MOLDP[mold]; this.twist=mold===2; this.stiff=.03; this.brkN=this.max; this.ps=1; this.mesh.material=bodyMat(mi); this.mesh.visible=true; this.drawn=false; this.geo.setDrawRange(0,0); return this; }
-  soft(s){ this.stiff=lerp(.3,.02,Math.min(1,s/.8)); this.brkN=Math.round(lerp(12,80,Math.min(1,s/.8))); this.ps=s>.82?lerp(1,.55,(s-.82)/.18):1; if(s>.82) this.brkN=Math.round(lerp(80,30,(s-.82)/.18)); return this; } // firme: tieso y se parte en trozos cortos · blando: cuelga y se enrolla · líquido: hilo delgado
-  insert(x,y,z){ if(this.N>=this.max) return false; this.x.copyWithin(3,0,this.N*3); this.o.copyWithin(3,0,this.N*3); this.x[0]=x;this.x[1]=y;this.x[2]=z; this.ang=(this.ang||Math.random()*TAU)+.35; this.o[0]=x-Math.cos(this.ang)*.004;this.o[1]=y+.012;this.o[2]=z-Math.sin(this.ang)*.004; this.N++; this.still=0; return true; }
+  reset(mi,mold){ this.mi=mi; this.N=0; this.pin=true; this.feed=0; this.dead=false; this.used=true; this.still=0; this.cnt=0; this.prof=MOLDP[mold]; this.area=profArea(this.prof);
+    let rm=0; for(let i=0;i<this.prof.length;i+=2) rm=Math.max(rm,Math.hypot(this.prof[i],this.prof[i+1])); this.rad=rm; this.twist=mold===3;
+    this.stiff=.03; this.brkN=this.max; this.ps=1; this.swell=1.12; this.rough=0; this.flat=0; this.cf.fill(0);
+    this.mesh.material=bodyMat(mi); this.mesh.visible=true; this.drawn=false; this.geo.setDrawRange(0,0); return this; }
+  soft(s){ const k=Math.min(1,s/.8); this.stiff=lerp(.3,.02,k); this.brkN=Math.min(this.max,Math.round(lerp(10,80,k))); this.ps=s>.82?lerp(1,.6,(s-.82)/.18):1; if(s>.82) this.brkN=Math.round(lerp(this.max,30,(s-.82)/.18));
+    this.swell=lerp(1.03,1.2,k); this.rough=s<.32?(.32-s)*.55:0; this.flat=s>.68?Math.min(.5,(s-.68)*1.6):0; return this; } // duro: tieso, rugoso y se parte en trozos · blando: se hincha al salir, se enrolla y se desparrama · líquido: hilo delgado
+  insert(x,y,z){ if(this.N>=this.max) return false; this.x.copyWithin(3,0,this.N*3); this.o.copyWithin(3,0,this.N*3); this.cf.copyWithin(1,0,this.N); this.nid.copyWithin(1,0,this.N);
+    this.x[0]=x;this.x[1]=y;this.x[2]=z; this.ang=(this.ang||Math.random()*TAU)+.35; this.o[0]=x-Math.cos(this.ang)*.004;this.o[1]=y+.012;this.o[2]=z-Math.sin(this.ang)*.004; this.cf[0]=0; this.nid[0]=++this.cnt; this.N++; this.still=0;
+    if(this.N>2){ const k=.0035*(.7+Math.random()*.6); this.o[3]-=Math.cos(this.ang)*k; this.o[5]-=Math.sin(this.ang)*k; } return true; } // empujón lateral que gira: la tira se enrolla al apoyarse
   step(h,nozzle){ const N=this.N,x=this.x,o=this.o,g=9.8*h*h; if(this.still>1.5) return; let mv=0;
     for(let i=0;i<N;i++){ if(i===0&&this.pin){ x[0]=nozzle.x;x[1]=nozzle.y;x[2]=nozzle.z; o[0]=x[0];o[1]=x[1];o[2]=x[2]; continue; }
       const i3=3*i,vx=(x[i3]-o[i3])*.995,vy=(x[i3+1]-o[i3+1])*.995,vz=(x[i3+2]-o[i3+2])*.995; o[i3]=x[i3];o[i3+1]=x[i3+1];o[i3+2]=x[i3+2]; mv+=Math.abs(vx)+Math.abs(vy)+Math.abs(vz);
@@ -52,17 +64,26 @@ class Rope{ constructor(){ this.max=90; this.N=0; this.x=new Float32Array(this.m
     for(let it=0;it<4;it++){ for(let i=0;i<N-1;i++){ const a=3*i,b=a+3,dx=x[b]-x[a],dy=x[b+1]-x[a+1],dz=x[b+2]-x[a+2],L=Math.sqrt(dx*dx+dy*dy+dz*dz)||1e-6,f=(L-RSP)/L*.5;
         const wa=(i===0&&this.pin)?0:1,wb=1,ws=wa+wb; x[a]+=dx*f*2*wa/ws;x[a+1]+=dy*f*2*wa/ws;x[a+2]+=dz*f*2*wa/ws; x[b]-=dx*f*2*wb/ws;x[b+1]-=dy*f*2*wb/ws;x[b+2]-=dz*f*2*wb/ws; }
       for(let i=1;i<N-1;i++){ const a=3*i; for(let c=0;c<3;c++) x[a+c]+=((x[a-3+c]+x[a+3+c])*.5-x[a+c])*this.stiff; } }
-    const tmp=ROPE_TMP; for(let i=(this.pin?1:0);i<N;i++){ const i3=3*i; tmp.x=x[i3];tmp.y=x[i3+1];tmp.z=x[i3+2]; if(pushOut(tmp,.085)){ x[i3]=tmp.x;x[i3+1]=tmp.y;x[i3+2]=tmp.z; o[i3]=lerp(o[i3],x[i3],.35); o[i3+2]=lerp(o[i3+2],x[i3+2],.35); } }
+    const tmp=ROPE_TMP,rr=this.rad*this.ps*.8,cf=this.cf; for(let i=(this.pin?1:0);i<N;i++){ const i3=3*i; tmp.x=x[i3];tmp.y=x[i3+1];tmp.z=x[i3+2];
+      if(pushOut(tmp,rr)){ x[i3]=tmp.x;x[i3+1]=tmp.y;x[i3+2]=tmp.z; o[i3]=lerp(o[i3],x[i3],.35); o[i3+2]=lerp(o[i3+2],x[i3+2],.35); cf[i]=Math.min(1,cf[i]+.2); } else cf[i]*=.97; }
     if(!this.pin&&mv<N*.0004) this.still+=h; else this.still=0;
     let below=0; for(let i=0;i<N;i++) if(x[3*i+1]<-1.2) below++; if(N>4&&below>N*.8&&!this.pin) this.dead=true; }
-  render(){ const N=this.N,P=this.P,pos=this.geo.attributes.position.array,x=this.x; if(N<2){ this.geo.setDrawRange(0,0); return; } if(this.still>1.6&&this.drawn) return; this.drawn=true;
+  ring(r,cx,cy,cz,fi,sc,i){ const P=this.P,pos=this.geo.attributes.position.array,F=this.F,f=9*fi,px=F[f+3],py=F[f+4],pz=F[f+5],bx=F[f+6],by=F[f+7],bz=F[f+8];
+    const id=this.nid[i],tw=this.twist?id*.42:0,ct=Math.cos(tw),st=Math.sin(tw),fl=this.flat*this.cf[i],ro=this.rough,ps=this.ps*sc;
+    for(let j=0;j<P;j++){ const u0=this.prof[2*j]*ps,v0=this.prof[2*j+1]*ps; let k=1; if(ro) k+=ro*(hash2(id,j)-.5)+ro*.6*(hash2(id,(j>>2)+90)-.5);
+      const u=(u0*ct-v0*st)*k,v=(u0*st+v0*ct)*k; let ox=px*u+bx*v,oy=py*u+by*v,oz=pz*u+bz*v; if(fl){ oy*=1-fl; ox*=1+fl*.6; oz*=1+fl*.6; } // blando: se aplasta donde se apoya
+      const o=(r*P+j)*3; pos[o]=cx+ox; pos[o+1]=cy+oy; pos[o+2]=cz+oz; } }
+  render(){ const N=this.N,x=this.x,F=this.F,C=this.CAP; if(N<2){ this.geo.setDrawRange(0,0); return; } if(this.still>1.6&&this.drawn) return; this.drawn=true;
     let px=0,py=0,pz=1;
     for(let i=0;i<N;i++){ const a=3*Math.max(0,i-1),b=3*Math.min(N-1,i+1); let tx=x[b]-x[a],ty=x[b+1]-x[a+1],tz=x[b+2]-x[a+2]; const tl=Math.hypot(tx,ty,tz)||1; tx/=tl;ty/=tl;tz/=tl;
       let d=px*tx+py*ty+pz*tz; px-=tx*d;py-=ty*d;pz-=tz*d; let pl=Math.hypot(px,py,pz); if(pl<1e-3){ px=1;py=0;pz=0; d=px*tx; px-=tx*d;py-=ty*d;pz-=tz*d; pl=Math.hypot(px,py,pz)||1; } px/=pl;py/=pl;pz/=pl;
-      const bx=ty*pz-tz*py,by=tz*px-tx*pz,bz=tx*py-ty*px,tw=this.twist?i*.42:0,ct=Math.cos(tw),st=Math.sin(tw),taper=i===N-1?.55:1;
-      for(let j=0;j<P;j++){ const u0=this.prof[2*j]*this.ps,v0=this.prof[2*j+1]*this.ps,u=(u0*ct-v0*st)*taper,v=(u0*st+v0*ct)*taper,o=(i*P+j)*3;
-        pos[o]=x[3*i]+px*u+bx*v; pos[o+1]=x[3*i+1]+py*u+by*v; pos[o+2]=x[3*i+2]+pz*u+bz*v; } }
-    this.geo.attributes.position.needsUpdate=true; this.geo.setDrawRange(0,(N-1)*P*6); this.geo.computeVertexNormals(); }
+      const f=9*i; F[f]=tx;F[f+1]=ty;F[f+2]=tz;F[f+3]=px;F[f+4]=py;F[f+5]=pz;F[f+6]=ty*pz-tz*py;F[f+7]=tz*px-tx*pz;F[f+8]=tx*py-ty*px; }
+    const sw=i=>this.pin?1+(this.swell-1)*(1-Math.exp(-i*1.1)):this.swell; // die swell: se hincha al salir de la boquilla
+    let r=0; const R0=this.rad*this.ps;
+    for(let k=C;k>=1;k--){ const ph=k/C*Math.PI/2*.94,s=sw(0),e=Math.sin(ph)*R0*s*.75; this.ring(r++,x[0]-F[0]*e,x[1]-F[1]*e,x[2]-F[2]*e,0,s*Math.cos(ph),0); } // tapa redonda de atrás
+    for(let i=0;i<N;i++) this.ring(r++,x[3*i],x[3*i+1],x[3*i+2],i,sw(i),i);
+    const L=N-1,fl=9*L; for(let k=1;k<=C;k++){ const ph=k/C*Math.PI/2*.94,s=sw(L),e=Math.sin(ph)*R0*s*.8; this.ring(r++,x[3*L]+F[fl]*e,x[3*L+1]+F[fl+1]*e,x[3*L+2]+F[fl+2]*e,L,s*Math.cos(ph),L); } // punta redonda
+    this.geo.attributes.position.needsUpdate=true; this.geo.setDrawRange(0,(r-1)*this.P*6); this.geo.computeVertexNormals(); }
   dispose(){ this.used=false; this.pin=false; this.N=0; this.mesh.visible=false; this.drawn=false; const i=ROPES.indexOf(this); if(i>=0) ROPES.splice(i,1); } }
 const ROPE_TMP={x:0,y:0,z:0}, RPOOL=[new Rope(),new Rope(),new Rope()];
 function getRope(mi,mold){ let r=RPOOL.find(r=>!r.used); if(!r){ r=ROPES.find(r=>!r.pin)||ROPES[0]; r.dispose(); } ROPES.push(r); return r.reset(mi,mold); }
