@@ -17,10 +17,10 @@ registerMachine({ name:'Prensa hidráulica',
     for(const c of gg.children) c.userData.noMerge=true; this.pg=0; this.pv=0; this.pT=0;
     this.zone={x:0,y:.7,z:0,hx:1.1,hy:.9,hz:1.1}; this.lx=0; },
   // lo que ya no cabe sale por el borde del cuerpo, hacia afuera
-  squeeze(b,h){ const s=b.P.s; if(b.P.rigid||b.m.glass||s<.3||b.sc<=.42) return; const rate=lerp(.25,.9,s); const sc0=b.sc; b.sc=Math.max(.42,b.sc-rate*h*.5); const dV=b.V0*(sc0**3-b.sc**3);
+  squeeze(b,h){ const s=b.P.s; if(b.P.rigid||b.m.glass||s<.3||b.sc<=.42||FL.n>FL.max-12) return; const rate=lerp(.25,.9,s); const sc0=b.sc; b.sc=Math.max(.42,b.sc-rate*h*.5); const dV=b.V0*(sc0**3-b.sc**3);
     this.acc=(this.acc||0)+dV; const vp=b.V0/280; let rm=0; for(let i=0;i<b.n;i++){ const r=Math.hypot(b.x[3*i]-b.c[0],b.x[3*i+2]-b.c[2]); if(r>rm) rm=r; }
     let tries=0; while(this.acc>vp&&tries++<40){ const i=(Math.random()*b.n)|0,dx=b.x[3*i]-b.c[0],dz=b.x[3*i+2]-b.c[2],r=Math.hypot(dx,dz); if(r<rm*.8) continue; const ux=dx/(r||1),uz=dz/(r||1),sp=rnd(.25,.8)*lerp(.7,1.25,s);
-      if(!flEmit(b.x[3*i]+ux*.06,Math.max(.12,Math.min(b.x[3*i+1],this.hd.y-this.hd.hy-.05)),b.x[3*i+2]+uz*.06,ux*sp,rnd(-.1,.15),uz*sp,b.mi)) { this.acc=0; break; } this.acc-=vp; }
+      if(!flEmit(b.x[3*i]+ux*.06,Math.max(.12,Math.min(b.x[3*i+1],this.hd.y-this.hd.hy-.05)),b.x[3*i+2]+uz*.06,ux*sp,rnd(-.1,.15),uz*sp,b.mi,vp)) break; this.acc-=vp; }
     if(AU.thr('sq',90)){ AU.squelch(.5,s,b.m,0,3); H.light(); } },
   update(h){ const hd=this.hd; hd.t+=h; let y=hd.y,z=hd.z; let pT=0;
     if(hd.st==='idle'){ let b=null; for(const o of bodies) if(o.state==='free'&&Math.hypot(o.c[0],o.c[2])<.95&&o.c[1]<1.3&&o.speed()<.5){ b=o; break; } if(b){ this.settle=(this.settle||0)+h; if(this.settle>.35){ hd.st='in';hd.t=0;this.target=b;this.settle=0; } } else this.settle=0; }
@@ -36,4 +36,5 @@ registerMachine({ name:'Prensa hidráulica',
     this.pv+=((pT-this.pg)*140-this.pv*11)*h; this.pg+=this.pv*h; this.ndl.rotation.z=2.2-clamp(this.pg,-.05,1.25)*4.4; // aguja con resorte (salta al reventar)
     hd.set(y,z,h); this.lid.cx=this.lx; this.lid.upd(); this.lidM.position.x=this.lx; },
   busy(){ return this.hd.st!=='idle'; },
+  vol(){ return this.acc||0; },
   slow(b){ return this.hd.st==='down'&&b===this.target&&b.headT; } });

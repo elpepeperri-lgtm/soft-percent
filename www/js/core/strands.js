@@ -13,7 +13,7 @@ function spawnStrand(b,i,ax,ay,az){ if(b.strands>=6) return; const s=STRPOOL.pop
 function clearStrands(){ for(const s of STR){ if(s.b) s.b.strands=0; STRPOOL.push(s); } STR.length=0; }
 function strandsStep(){ for(let k=0;k<STR.length;k++){ const s=STR[k],b=s.b; if(s.dead) continue; if(b.state!=='free'){ s.dead=true; continue; }
     const i3=3*s.i,px=b.x[i3],py=b.x[i3+1],pz=b.x[i3+2],L=Math.hypot(px-s.ax,py-s.ay,pz-s.az);
-    if(L>s.maxL){ s.dead=true; b.strands--; if(Math.random()<.5) spawnDrop(s.ax,s.ay,s.az,0,0,0,s.r*1.6,b.mi,true); if(AU.thr('thw',60)) AU.thwip(screenPan(px,py,pz)); H.light(); continue; }
+    if(L>s.maxL){ s.dead=true; b.strands--; if(Math.random()<.5) spawnDrop(s.ax,s.ay,s.az,0,0,0,s.r*1.6,b.mi,true,0,1,0,b); if(AU.thr('thw',60)) AU.thwip(screenPan(px,py,pz)); H.light(); continue; }
     const k2=.004*b.P.stick*(1-L/s.maxL); b.x[i3]+=(s.ax-px)*k2; b.x[i3+1]+=(s.ay-py)*k2; b.x[i3+2]+=(s.az-pz)*k2; }
   let j=0; for(let k=0;k<STR.length;k++){ const s=STR[k]; if(s.dead){ s.b=null; STRPOOL.push(s); } else STR[j++]=s; } STR.length=j; }
 const _a=new V3(),_b=new V3(),_d=new V3(),_n1=new V3(),_n2=new V3(),_up=new V3(0,1,0),_pt=new V3();
@@ -43,18 +43,18 @@ function profToPolar(pr,scale=1.12,pad=.02){ const N=72,out=new Float32Array(N);
 function profArea(pr){ let A=0; const P=pr.length/2; for(let i=0;i<P;i++){ const j=(i+1)%P; A+=pr[2*i]*pr[2*j+1]-pr[2*j]*pr[2*i+1]; } return Math.abs(A)/2; }
 const hash2=(a,b)=>{ const s=Math.sin(a*12.9898+b*78.233)*43758.5453; return s-Math.floor(s); };
 // tira continua: barrido del perfil de la boquilla sobre una cuerda verlet (≤60 nodos), con tapas redondas en las dos puntas
-class Rope{ constructor(){ this.max=60; this.CAP=5; this.N=0; this.x=new Float32Array(this.max*3); this.o=new Float32Array(this.max*3); this.cf=new Float32Array(this.max); this.nid=new Float32Array(this.max); this.F=new Float32Array(this.max*9);
+class Rope{ constructor(){ this.max=60; this.CAP=5; this.N=0; this.x=new Float32Array(this.max*3); this.o=new Float32Array(this.max*3); this.cf=new Float32Array(this.max); this.nid=new Float32Array(this.max); this.ts=new Float32Array(this.max).fill(1); this.F=new Float32Array(this.max*9);
     this.pin=false; this.feed=0; this.P=40; this.used=false; const R=this.max+2*this.CAP,nv=R*this.P;
     const g=this.geo=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(nv*3),3).setUsage(THREE.DynamicDrawUsage)); const idx=[];
     for(let i=0;i<R-1;i++) for(let j=0;j<this.P;j++){ const a0=i*this.P+j,a1=i*this.P+(j+1)%this.P,b0=a0+this.P,b1=a1+this.P; idx.push(a0,a1,b0,a1,b1,b0); } g.setIndex(idx); g.setDrawRange(0,0); g.computeVertexNormals();
     this.mesh=new THREE.Mesh(g,bodyMat(0)); this.mesh.castShadow=true; this.mesh.frustumCulled=false; this.mesh.visible=false; scene.add(this.mesh); }
-  reset(mi,mold){ this.mi=mi; this.N=0; this.pin=true; this.feed=0; this.dead=false; this.used=true; this.still=0; this.cnt=0; this.prof=MOLDP[mold]; this.area=profArea(this.prof);
+  reset(mi,mold){ this.mi=mi; this.N=0; this.pin=true; this.feed=0; this.dead=false; this.used=true; this.still=0; this.cnt=0; this.vol=0; this.tsCur=1; this.ts.fill(1); this.prof=MOLDP[mold]; this.area=profArea(this.prof);
     let rm=0; for(let i=0;i<this.prof.length;i+=2) rm=Math.max(rm,Math.hypot(this.prof[i],this.prof[i+1])); this.rad=rm; this.twist=mold===3;
     this.stiff=.03; this.brkN=this.max; this.ps=1; this.swell=1.12; this.rough=0; this.flat=0; this.cf.fill(0);
     this.mesh.material=bodyMat(mi); this.mesh.visible=true; this.drawn=false; this.geo.setDrawRange(0,0); return this; }
   soft(s){ const k=Math.min(1,s/.8); this.stiff=lerp(.3,.02,k); this.brkN=Math.min(this.max,Math.round(lerp(10,80,k))); this.ps=s>.82?lerp(1,.6,(s-.82)/.18):1; if(s>.82) this.brkN=Math.round(lerp(this.max,30,(s-.82)/.18));
     this.swell=lerp(1.03,1.2,k); this.rough=s<.32?(.32-s)*.55:0; this.flat=s>.68?Math.min(.5,(s-.68)*1.6):0; return this; } // duro: tieso, rugoso y se parte en trozos · blando: se hincha al salir, se enrolla y se desparrama · líquido: hilo delgado
-  insert(x,y,z){ if(this.N>=this.max) return false; this.x.copyWithin(3,0,this.N*3); this.o.copyWithin(3,0,this.N*3); this.cf.copyWithin(1,0,this.N); this.nid.copyWithin(1,0,this.N);
+  insert(x,y,z){ if(this.N>=this.max) return false; this.x.copyWithin(3,0,this.N*3); this.o.copyWithin(3,0,this.N*3); this.cf.copyWithin(1,0,this.N); this.nid.copyWithin(1,0,this.N); this.ts.copyWithin(1,0,this.N); this.ts[0]=this.tsCur;
     this.x[0]=x;this.x[1]=y;this.x[2]=z; this.ang=(this.ang||Math.random()*TAU)+.35; this.o[0]=x-Math.cos(this.ang)*.004;this.o[1]=y+.012;this.o[2]=z-Math.sin(this.ang)*.004; this.cf[0]=0; this.nid[0]=++this.cnt; this.N++; this.still=0;
     if(this.N>2){ const k=.0035*(.7+Math.random()*.6); this.o[3]-=Math.cos(this.ang)*k; this.o[5]-=Math.sin(this.ang)*k; } return true; } // empujón lateral que gira: la tira se enrolla al apoyarse
   step(h,nozzle){ const N=this.N,x=this.x,o=this.o,g=9.8*h*h; if(this.still>1.5) return; let mv=0;
@@ -69,7 +69,7 @@ class Rope{ constructor(){ this.max=60; this.CAP=5; this.N=0; this.x=new Float32
     if(!this.pin&&mv<N*.0004) this.still+=h; else this.still=0;
     let below=0; for(let i=0;i<N;i++) if(x[3*i+1]<-1.2) below++; if(N>4&&below>N*.8&&!this.pin){ this.dead=true; jarAdd(this.mi,this.vol||0); this.vol=0; holeSwirl(this.mi,.7); } }
   ring(r,cx,cy,cz,fi,sc,i){ const P=this.P,pos=this.geo.attributes.position.array,F=this.F,f=9*fi,px=F[f+3],py=F[f+4],pz=F[f+5],bx=F[f+6],by=F[f+7],bz=F[f+8];
-    const id=this.nid[i],tw=this.twist?id*.42:0,ct=Math.cos(tw),st=Math.sin(tw),fl=this.flat*this.cf[i],ro=this.rough,ps=this.ps*sc;
+    const id=this.nid[i],tw=this.twist?id*.42:0,ct=Math.cos(tw),st=Math.sin(tw),fl=this.flat*this.cf[i],ro=this.rough,ps=this.ps*sc*this.ts[i];
     for(let j=0;j<P;j++){ const u0=this.prof[2*j]*ps,v0=this.prof[2*j+1]*ps; let k=1; if(ro) k+=ro*(hash2(id,j)-.5)+ro*.6*(hash2(id,(j>>2)+90)-.5);
       const u=(u0*ct-v0*st)*k,v=(u0*st+v0*ct)*k; let ox=px*u+bx*v,oy=py*u+by*v,oz=pz*u+bz*v; if(fl){ oy*=1-fl; ox*=1+fl*.6; oz*=1+fl*.6; } // blando: se aplasta donde se apoya
       const o=(r*P+j)*3; pos[o]=cx+ox; pos[o+1]=cy+oy; pos[o+2]=cz+oz; } }

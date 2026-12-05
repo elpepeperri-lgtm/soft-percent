@@ -27,11 +27,11 @@ function frame(now){ const w0=performance.now(); let dtR=(now-last)/1000; last=n
     // paso fijo: subpasos de 1/240 (4 por cada 1/60); máximo 3 pasos de 1/60 por frame (2 si el equipo va justo)
     // subpasos que cubren EXACTAMENTE el tiempo del frame (sin acumulador que salte entre 5, 6 y 7 pasos)
     if(simDt>0){ const maxSub=Math.ceil(SUBS*SIM_SPEED)*(Q.level>=2?3:2); const ns=Math.min(maxSub,Math.max(1,Math.ceil(simDt/HSTEP-.01))); const hh=Math.min(simDt,maxSub*HSTEP)/ns; for(let k=0;k<ns;k++) physics(hh); }
-    if(simDt>0){ debrisStep(simDt); dropsStep(simDt); sparksStep(simDt); strandsStep(); fluidStep(simDt); }
+    if(simDt>0){ debrisStep(simDt); dropsStep(simDt); sparksStep(simDt); strandsStep(); fluidStep(simDt); pudStep(simDt); flatsStep(simDt); }
     for(let i=bodies.length-1;i>=0;i--){ const b=bodies[i]; if(!b) continue;
       if(b.state==='hold'){ b.hold(dtR); b.frame(); continue; }
       if(b.state==='dying'){ b.sc=Math.max(.02,b.sc-dtR*1.6); const s=b.sc; for(let j=0;j<b.n;j++){ b.x[3*j]=b.c[0]+(b.x[3*j]-b.c[0])*.94; b.x[3*j+1]=b.c[1]+(b.x[3*j+1]-b.c[1])*.94; b.x[3*j+2]=b.c[2]+(b.x[3*j+2]-b.c[2])*.94; } b.frame(); if(s<=.05){ b.dispose(); } continue; }
-      if(b.state==='melt'){ b.meltT+=dtR; b.sc=Math.max(.5,b.sc-simDt*.2); b.frame(); // se derrite y se escurre por el agujero
+      if(b.state==='melt'){ b.meltT+=dtR; const s0=b.sc; b.sc=Math.max(.5,b.sc-simDt*.2); const dv=b.V0*(s0**3-b.sc**3); if(dv>0) pudDeposit(b.c[0],b.c[2],dv,b.mi); b.frame(); // lo que se derrite queda como charco // se derrite y se escurre por el agujero
         if(!b.plopped&&b.c[1]<-.15&&Math.hypot(b.c[0]-HOLE.x,b.c[2]-HOLE.z)<HOLE.r+.1){ b.plopped=true; AU.plop(screenPan(b.c[0],0,b.c[2])); holeGlup(b.mi); }
         if(b.c[1]<-1.1){ jarAdd(b.mi,bodyVol(b)); b.dispose(); } continue; }
       if(b.state!=='free'||b.asleep) continue; b.frame();
@@ -39,14 +39,14 @@ function frame(now){ const w0=performance.now(); let dtR=(now-last)/1000; last=n
       if(machine.onBody) machine.onBody(b); if(b.state!=='free') continue;
       const P=b.P; if(machine.zone&&inZone(b,machine.zone)&&b.machTouch>3&&b.speed()>.04&&now-(b.tSq||0)>70){ b.tSq=now; H.light(); AU.squelch(.18+.2*Math.min(1,b.machTouch/80),P.s,b.m,screenPan(b.c[0],b.c[1],b.c[2]),2); if(Math.random()<.3) AU.creak(.4,0); if(b.bub.length&&Math.random()<.35) popBubble(b); }
       if(b.stuck>.4) b.wasStuck=true; if(b.wasStuck&&b.stuck===0&&b.c[1]<(machine.zone?machine.zone.y-machine.zone.hy*.3:1)){ b.wasStuck=false; AU.bubble(0,.18); AU.tone({f0:500,f1:900,dur:.08,gain:.12}); H.medium(); sparks(b.c[0],b.c[1],b.c[2],10,1.5); }
-      if(b.wallT>=0&&P.s>.45&&!b.m.metal&&b.m.snd.wet>.4&&Math.random()<.012*P.stick+.002){ const i3=3*b.wallT; spawnDrop(b.x[i3],b.x[i3+1],b.x[i3+2],0,0,0,rnd(.02,.04)*b.scale,b.mi,true,b.cn[i3],b.cn[i3+1],b.cn[i3+2]); }
-      if(!b.plopped&&b.c[1]<-.15&&Math.hypot(b.c[0]-HOLE.x,b.c[2]-HOLE.z)<HOLE.r+.1){ b.plopped=true; AU.plop(screenPan(b.c[0],0,b.c[2])); holeGlup(b.mi); for(let k=0;k<4;k++) spawnDrop(rnd(-.3,.3),.1,rnd(-.3,.3),rnd(-1,1),rnd(1.5,3),rnd(-1,1),rnd(.02,.035)*b.scale,b.mi,false); if(cur===b){ cur=null; next.t=1.0; } }
+      if(b.wallT>=0&&P.s>.45&&!b.m.metal&&b.m.snd.wet>.4&&Math.random()<.012*P.stick+.002){ const i3=3*b.wallT; spawnDrop(b.x[i3],b.x[i3+1],b.x[i3+2],0,0,0,rnd(.02,.04)*b.scale,b.mi,true,b.cn[i3],b.cn[i3+1],b.cn[i3+2],b); }
+      if(!b.plopped&&b.c[1]<-.15&&Math.hypot(b.c[0]-HOLE.x,b.c[2]-HOLE.z)<HOLE.r+.1){ b.plopped=true; AU.plop(screenPan(b.c[0],0,b.c[2])); holeGlup(b.mi); for(let k=0;k<4;k++) spawnDrop(rnd(-.3,.3),.1,rnd(-.3,.3),rnd(-1,1),rnd(1.5,3),rnd(-1,1),rnd(.02,.035)*b.scale,b.mi,false,0,1,0,b); if(cur===b){ cur=null; next.t=1.0; } }
       if(b.speed()<.05&&canSleep(b)){ b.sleepT+=dtR; if(b.sleepT>1.2){ b.asleep=true; b.v.fill(0,0,3*b.n); } } else b.sleepT=0; // los quietos se duermen
       if(b.c[1]<-1.6){ jarAdd(b.mi,bodyVol(b)); b.dispose(); } }
     for(let i=ROPES.length-1;i>=0;i--){ if(ROPES[i].dead) ROPES[i].dispose(); }
     REC.frame(simDt); }
   for(let i=0;i<ROPES.length;i++) ROPES[i].render();
-  if(WARM.n===0){ if(!REPLAY.on){ debrisRender(); fluidRender(); } bubblesRender(clock); shadowsFrame(); }
+  if(WARM.n===0){ if(!REPLAY.on){ debrisRender(); fluidRender(); pudRender(); } bubblesRender(clock); shadowsFrame(); }
   strandsRender(); wetFrame(dtR); jarFrame(dtR);
   for(let i=0;i<rays.length;i++) rays[i].material.opacity=.045+Math.sin(clock*.4+i*1.7)*.018;
   flash*=Math.exp(-dtR*7); bloom.strength=.22+flash*.8;

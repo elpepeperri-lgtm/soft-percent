@@ -5,6 +5,7 @@
    Contabilidad: VOL.made (lo que entró a la escena) = volumen en escena + frasco + drenado. Si no cuadra, es un bug. */
 const JAR={cap:6,L:[],q:[],max:24,R:.62,H:1,y0:-1.33,z:PED_R-.95,wob:0,swirl:0,drainV:0,full:false,vs:0,va:0,pour:0,pourMi:0,dirty:true,saveT:0};
 const VOL={made:0,drained:0};
+let SWEEP_REQ=null; function sweepReq(r){ if(!SWEEP_REQ) SWEEP_REQ=r; } // pide al brazo limpiador una pasada
 const JAR_W=.27; // medio ancho angular de la ventana
 // --- ventana en el frente del pedestal: nicho oscuro, vidrio curvo y marco dorado ---
 { const yT=-.17,yB=-1.42,h=yT-yB,cy=(yT+yB)/2,w=JAR_W;
@@ -101,5 +102,5 @@ function valveTurn(x,y){ const [sx,sy]=valveScreen(),a=Math.atan2(y-sy,x-sx); le
 // --- contabilidad de volumen ---
 const bodyVol=b=>b.V0*b.sc*b.sc*b.sc;
 function sceneVol(){ let v=0; for(const b of bodies) if(b.state!=='gone') v+=bodyVol(b);
-  for(const r of ROPES) v+=r.vol||0; for(const d of DEB) if(!d.dead) v+=d.vol||0; for(const d of DROPS) if(!d.dead) v+=d.vol||0;
+  for(const r of ROPES) v+=r.vol||0; for(const d of DEB) if(!d.dead) v+=d.vol||0; for(const d of DROPS) if(!d.dead) v+=d.vol||0; for(const f of FLATS) v+=f.vol;
   v+=flVol(); if(typeof PUD!=='undefined') v+=PUD.tot; for(const m of MACH) if(m.vol) v+=m.vol(); return v; }

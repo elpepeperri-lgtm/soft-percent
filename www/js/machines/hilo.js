@@ -28,7 +28,7 @@ registerMachine({ name:'Hilo cortador',
           if(inside){ this.wc.on=false; const cz=b.c[2],k=(1-s*.6)*.5*h*6;
             for(let i=0;i<b.n;i++){ const i3=3*i,dz=b.x[i3+2]-cz,ad=Math.abs(dz); if(ad<.12&&b.x[i3+1]>y-.04){ b.x[i3+2]+=(dz>=0?1:-1)*(.12-ad)*k; b.x[i3+1]-=(.12-ad)*k*.5; } }
             if(AU.thr('wire',140)){ AU.squelch(.18,s,b.m,screenPan(0,y,cz),1); H.light(); } b.wake();
-            if(y<bt+.05){ if(s>.85){ for(let k2=0;k2<5;k2++) spawnDrop(rnd(-.4,.4)+b.c[0],y+.04,cz,0,0,0,rnd(.02,.035)*b.scale,b.mi,true); AU.bubble(0,.15); this.ws='up'; }
+            if(y<bt+.05){ if(s>.85){ for(let k2=0;k2<5;k2++) spawnDrop(rnd(-.4,.4)+b.c[0],y+.04,cz,0,0,0,rnd(.02,.035)*b.scale,b.mi,true,0,1,0,b); AU.bubble(0,.15); this.ws='up'; }
               else { cutBody(b,{x:0,y:0,z:1},{x:0,y:y,z:cz},.45,.05); AU.thwip(screenPan(b.c[0],y,cz)); H.medium(); this.ws='rest'; this.t=0; } } } }
         if(y<=this.board+.03){ y=this.board+.03; this.ws='rest'; this.t=0; } } }
     else if(this.ws==='rest'){ if(this.t>.4){ this.ws='up'; } }

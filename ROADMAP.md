@@ -85,10 +85,10 @@ Ley de oro: nada deja de existir de un frame a otro. Todo sale por el agujero al
 - [x] El "% SOFT" pasa dentro del slider (no tapa la máquina ni la ventana)
 
 ## P2 — Arreglar cada desaparición
-- [ ] Extrusora: sin dispose; el resto sale como cola con taper, "pff" y corte solo
-- [ ] Fluido: sin muerte por tiempo; al quedarse quieto deposita 100 % en un charco heightfield que fluye al aro y entra al frasco
-- [ ] Rodillo: transferencia progresiva del cuerpo a la lámina en 2-3 pasadas
-- [ ] Galletas a la fila del borde con espátula; recortes → bola de masa que rueda al agujero
+- [x] Extrusora: sin dispose; el resto sale como cola con taper, "pff" y corte solo
+- [x] Fluido: sin muerte por tiempo; al quedarse quieto deposita 100 % en un charco heightfield que fluye al aro y entra al frasco
+- [x] Rodillo: transferencia progresiva del cuerpo a la lámina en 2-3 pasadas
+- [x] Galletas a la fila del borde con espátula; recortes → bola de masa que rueda al agujero
 
 ## P3 — Estados, barrido y ascensor
 - [ ] Máquinas con estados explícitos IDLE → RECIBIENDO → PROCESANDO → EXPULSANDO → LIMPIO; nunca reprocesa

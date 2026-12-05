@@ -34,20 +34,20 @@ registerMachine({ name:'Extrusora', variants:true, cam:{up:1.05,dist:5.9},
   update(h){ lidCycle(this,h,2.4); const hd=this.hd; hd.t+=h; let y=hd.y,z=hd.z;
     if(hd.st==='idle'){ let b=null; for(const o of bodies) if(o.state==='free'&&Math.hypot(o.c[0],o.c[2])<.6&&o.c[1]<2.9&&o.speed()<.7&&(!b||o.c[1]<b.c[1])) b=o;
       if(b){ this.settle=(this.settle||0)+h; if(this.settle>.3){ hd.st='in';hd.t=0;this.settle=0; } } else this.settle=0; }
-    else if(hd.st==='in'){ z=lerp(-1.95,0,easeIO(Math.min(1,hd.t/.45))); if(hd.t>=.45){ hd.st='down';hd.t=0;AU.hum(true); this.push=0; this.tg=bodies.filter(o=>o.state==='free'&&Math.hypot(o.c[0],o.c[2])<.66&&o.c[1]<3.1); // todo lo que quedó dentro del barril
+    else if(hd.st==='in'){ z=lerp(-1.95,0,easeIO(Math.min(1,hd.t/.45))); if(hd.t>=.45){ hd.st='down';hd.t=0;AU.hum(true); this.push=0; this.tg=bodies.filter(o=>o.state==='free'&&Math.hypot(o.c[0],o.c[2])<.66&&o.c[1]<3.1); this.vt0=this.tg.reduce((a,o)=>a+bodyVol(o),0)||1; // todo lo que quedó dentro del barril
         if(!EXT_HINT){ EXT_HINT=true; toast('Desliza hacia abajo para empujar'); } } }
     else if(hd.st==='down'){ const tg=this.tg=this.tg.filter(o=>o.state==='free'); if(!tg.length){ hd.st='up'; AU.hum(false); }
       else { const rig=tg.find(o=>o.P&&o.P.rigid&&o.headT); if(rig){ shatter(rig); }
         else { const b=tg[0],s=b.P.s, yb=this.y0+.12+hd.hy, p=Math.min(this.push,1.5*h); this.push-=p; y=Math.max(yb,y-lerp(.1,.3,s)*h-p*lerp(.5,1,s)); // baja solo despacio; el dedo lo empuja (lo firme opone más resistencia)
           const Vc=Math.PI*.36*Math.max(0,(y-hd.hy)-this.y0); let Vb=0; for(const o of tg) Vb+=o.V0*o.sc**3; // barril redondo: cuando ya no cabe, sale por la boquilla
-          if(Vc<Vb*1.5||y<=yb+1e-4){ let k=Math.min(1,Math.cbrt(Vc/1.5/Vb)); if(y<=yb+1e-4) k=Math.min(k,1-.35*h); let dV=0;
-            for(const o of tg){ const sc0=o.sc; o.sc=Math.max(.2,o.sc*k); dV+=o.V0*(sc0**3-o.sc**3); }
+          if(Vc<Vb*1.5||y<=yb+1e-4){ let k=Math.min(1,Math.cbrt(Vc/1.5/Vb)); if(y<=yb+1e-4) k=Math.min(k,1-.35*h); let Vn=0; for(const o of tg) Vn+=bodyVol(o); const fr=Vn/this.vt0; if(y<=yb+1e-4&&fr<.12) k=Math.min(k,1-2.4*h); let dV=0; /* la cola sale más rápido */
+            for(const o of tg){ const sc0=o.sc; o.sc=Math.max(.03,o.sc*k); dV+=o.V0*(sc0**3-o.sc**3); }
             if(!this.rope||!this.rope.pin){ this.rope=getRope(b.mi,S.mold%MOLDP.length); this.rope.soft(s); }
-            const r=this.rope,A=r.area*(r.ps*r.swell)**2; r.feed+=dV/A; while(r.feed>RSP){ r.feed-=RSP; if(r.N>=r.brkN||!r.insert(this.nozzle.x,this.nozzle.y,this.nozzle.z)){ r.pin=false; if(AU.thr('snap',120)){ AU.thwip(0); H.light(); } break; } }
+            const r=this.rope; r.tsCur=fr<.12?Math.max(.22,Math.sqrt(fr/.12)):1; const A=r.area*(r.ps*r.swell*r.tsCur)**2; r.feed+=dV/A; r.vol+=dV; /* cola: la tira se adelgaza al final */ while(r.feed>RSP){ r.feed-=RSP; if(r.N>=r.brkN||!r.insert(this.nozzle.x,this.nozzle.y,this.nozzle.z)){ r.pin=false; if(AU.thr('snap',120)){ AU.thwip(0); H.light(); } break; } }
             if(r.N>1){ r.o[4]=r.x[4]+.006; }
             if(dV>0&&AU.thr('ext',90)){ H.light(); AU.squelch(.35,.8,b.m,0,2); }
-            for(const o of tg) if(o.sc<=.2+1e-4){ o.dispose(); if(o===cur) next.t=.8; }
-            if(tg.every(o=>o.state!=='free')){ AU.plop(0); H.medium(); if(this.rope) this.rope.pin=false; hd.st='up'; AU.hum(false); this.ot=0; } } } } }
+            for(const o of tg) if(o.sc<=.031){ this.rope.vol+=bodyVol(o); o.dispose(); if(o===cur) next.t=.8; } /* lo último ya salió por la boquilla: el barril queda vacío */
+            if(tg.every(o=>o.state!=='free')){ AU.noise({type:'highpass',f0:2600,f1:700,dur:.28,gain:.14}); AU.thwip(0); H.medium(); if(this.rope) this.rope.pin=false; /* "pff" de aire y la cola se corta sola */ hd.st='up'; AU.hum(false); this.ot=0; } } } } }
     else if(hd.st==='up'){ y=Math.min(2.98,y+1.6*h); if(y>=2.98){hd.st='out';hd.t=0;} }
     else if(hd.st==='out'){ z=lerp(0,-1.95,easeIO(Math.min(1,hd.t/.45))); if(hd.t>=.45){hd.st='idle';hd.t=0;} }
     hd.set(y,z,h); },
