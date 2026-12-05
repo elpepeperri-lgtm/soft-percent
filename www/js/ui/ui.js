@@ -66,7 +66,7 @@ $('mZen').addEventListener('click',()=>{ closePopups(); ZEN.enter(); });
 $('mRep').addEventListener('click',()=>{ closePopups(); REPLAY.start(); });
 $('mRec').addEventListener('click',()=>{ closePopups(); CLIP.on?CLIP.stop():CLIP.start(); });
 $('recDot').addEventListener('click',()=>CLIP.stop());
-$('mClean').addEventListener('click',()=>{ closePopups(); WET.clearAll=true; clearDebris(); clearDrops(); while(ROPES.length) ROPES[0].dispose(); clearStrands(); wakeAll(); for(const b of bodies) if(b.toy) b.state='dying'; AU.ragStart(); AU.ragSet(.8); setTimeout(()=>AU.ragStop(),350); toast('Limpio ✦'); });
+$('mClean').addEventListener('click',()=>{ closePopups(); WET.clearAll=true; clearDebris(); clearDrops(); flClear(); while(ROPES.length) ROPES[0].dispose(); clearStrands(); wakeAll(); for(const b of bodies) if(b.toy) b.state='dying'; AU.ragStart(); AU.ragSet(.8); setTimeout(()=>AU.ragStop(),350); toast('Limpio ✦'); });
 const TILT={on:false,x:0,z:0};
 if(typeof DeviceOrientationEvent==='undefined') $('mTilt').classList.add('hide');
 $('mTilt').addEventListener('click',async()=>{ closePopups(); if(TILT.on){ TILT.on=false; wakeAll(); $('mTilt').classList.remove('on'); toast('Gravedad normal'); return; }

@@ -27,7 +27,7 @@ function frame(now){ const w0=performance.now(); let dtR=(now-last)/1000; last=n
     // paso fijo: subpasos de 1/240 (4 por cada 1/60); máximo 3 pasos de 1/60 por frame (2 si el equipo va justo)
     // subpasos que cubren EXACTAMENTE el tiempo del frame (sin acumulador que salte entre 5, 6 y 7 pasos)
     if(simDt>0){ const maxSub=Math.ceil(SUBS*SIM_SPEED)*(Q.level>=2?3:2); const ns=Math.min(maxSub,Math.max(1,Math.ceil(simDt/HSTEP-.01))); const hh=Math.min(simDt,maxSub*HSTEP)/ns; for(let k=0;k<ns;k++) physics(hh); }
-    if(simDt>0){ debrisStep(simDt); dropsStep(simDt); sparksStep(simDt); strandsStep(); }
+    if(simDt>0){ debrisStep(simDt); dropsStep(simDt); sparksStep(simDt); strandsStep(); fluidStep(simDt); }
     for(let i=bodies.length-1;i>=0;i--){ const b=bodies[i]; if(!b) continue;
       if(b.state==='hold'){ b.hold(dtR); b.frame(); continue; }
       if(b.state==='dying'){ b.sc=Math.max(.02,b.sc-dtR*1.6); const s=b.sc; for(let j=0;j<b.n;j++){ b.x[3*j]=b.c[0]+(b.x[3*j]-b.c[0])*.94; b.x[3*j+1]=b.c[1]+(b.x[3*j+1]-b.c[1])*.94; b.x[3*j+2]=b.c[2]+(b.x[3*j+2]-b.c[2])*.94; } b.frame(); if(s<=.05){ b.dispose(); } continue; }
@@ -46,7 +46,7 @@ function frame(now){ const w0=performance.now(); let dtR=(now-last)/1000; last=n
     for(let i=ROPES.length-1;i>=0;i--){ if(ROPES[i].dead) ROPES[i].dispose(); }
     REC.frame(simDt); }
   for(let i=0;i<ROPES.length;i++) ROPES[i].render();
-  if(WARM.n===0){ if(!REPLAY.on) debrisRender(); bubblesRender(clock); shadowsFrame(); }
+  if(WARM.n===0){ if(!REPLAY.on){ debrisRender(); fluidRender(); } bubblesRender(clock); shadowsFrame(); }
   strandsRender(); wetFrame(dtR);
   for(let i=0;i<rays.length;i++) rays[i].material.opacity=.045+Math.sin(clock*.4+i*1.7)*.018;
   flash*=Math.exp(-dtR*7); bloom.strength=.22+flash*.8;
