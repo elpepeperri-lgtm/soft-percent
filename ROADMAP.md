@@ -36,7 +36,7 @@ Para retomar: "continúa con el ROADMAP" → seguir desde la primera casilla sin
 - [x] Extrusora tipo Play-Doh: émbolo con manivela que se empuja deslizando; moldes estrella/corazón/flor/espiral; tira continua (sweep sobre cuerda verlet 40–60 nodos) que se enrolla; die swell, punta redonda; duro se agrieta, blando se desparrama
 - [x] Hilo cortador: marco tenso, alambre que baja con el dedo y se curva; corte real de malla por plano con tapa interior por material; mitades con jiggle; rebanar cada vez más fino
 - [x] Cortador de cubos: rejilla tensa; el material la atraviesa poco a poco en columnas que se separan en cubitos imperfectos (caras de corte reales) uno por uno; la arena se desmorona
-- [ ] Rodillo de amasar: madera con mangos, mármol con harina; la masa se vuelve lámina (heightfield con grosor), bordes que se agrietan, rebote elástico, huella; cortador de galletas
+- [x] Rodillo de amasar: madera con mangos, mármol con harina; la masa se vuelve lámina (heightfield con grosor), bordes que se agrietan, rebote elástico, huella; cortador de galletas
 - [ ] Acabado fabricado: biseles, tornillos, PBR, sin bordes dentados
 
 ## Fase 4 — Modos nuevos (tarjeta animada en el menú)
