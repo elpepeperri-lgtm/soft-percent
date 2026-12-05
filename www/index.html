@@ -589,7 +589,7 @@ const needsFlat=k=>k===3||k===4||k===6;
 
 /* ====================== cuerpo blando: shape matching + presión (PBD) ====================== */
 // paso fijo de 1/60 resuelto en 4 subpasos de 1/240; máximo 3 pasos de 1/60 por frame
-const HSTEP=1/240, SUBS=4, SIM_DETAIL=4;              // ~250 partículas de física por objeto
+const HSTEP=1/240, SUBS=4, SIM_DETAIL=4, SIM_SPEED=1.5; // la escena es miniatura: el tiempo físico corre 1,5× para que no parezca cámara lenta              // ~250 partículas de física por objeto
 const MAXN=300, MAXT=600, MAXE=900, MAXRV=MAXN+MAXE, MAXRT=MAXT*4;
 let G=[0,-1,0], BID=0;
 const bodies=[];
@@ -1120,7 +1120,7 @@ function onImpact(b,app){ const P=b.P,m=b.m,v=clamp((app-1)/6,0,1),pan=screenPan
   if((P.rigid&&app>2.2)||(m.glass&&app>2.4)){ shatter(b,v); return; }
   AU.thump(v,P.s,m,pan); AU.squelch(v,P.s,m,pan); if(m.snd.crunch) AU.crunch(v,pan,8+Math.round(v*10)); if(m.snd.ring&&P.s<.5) AU.ring(v,pan,m);
   if(v>.55) H.heavy(); else if(v>.22) H.medium(); else H.light();
-  if(v>.45&&!SLOW.on){ hitStop=Math.max(hitStop,40+40*v); } shake=Math.max(shake,.05*v+.01);
+  if(v>.8&&!SLOW.on){ hitStop=Math.max(hitStop,18+12*v); } shake=Math.max(shake,.05*v+.01);
   if(m.metal) sparks(b.ix,b.iy,b.iz,Math.round(6+16*v),2+3*v);
   if(b.iy<.25&&Math.hypot(b.ix,b.iz)<PED_R-.1&&P.s>.3) paintSplat(b.ix,b.iz,(.1+.2*P.s)*b.scale*(.6+.6*v),m.splat,.5+.5*v);
   if(m.snd.wet>.4&&P.s>.4&&v>.12){ const nd=Math.round(v*P.s*5); for(let i=0;i<nd;i++){ const a=Math.random()*TAU,sp=rnd(.8,2.6)*v; spawnDrop(b.ix,b.iy+.05,b.iz,Math.cos(a)*sp,rnd(1,3)*v,Math.sin(a)*sp,rnd(.02,.05)*b.scale,b.mi,false); } }
@@ -1131,7 +1131,7 @@ function shatter(b,v=.8){ const n=Math.round(clamp(20+b.V0*b.sc**3*40,18,40)),cx
     const d=addDebris('shard'); d.mi=b.mi; d.x=x;d.y=y;d.z=z; d.vx=b.vc[0]*.3+dx/l*sp; d.vy=Math.abs(b.vc[1])*.1+dy/l*sp+rnd(.2,1.3); d.vz=b.vc[2]*.3+dz/l*sp;
     d.r=rnd(.05,.12)*b.scale*Math.cbrt(b.sc**3+.1); d.sx=rnd(.6,1.4); d.sy=rnd(.5,1.2); d.sz=rnd(.6,1.4); d.qt.random(); d.wx=rnd(-14,14); d.wy=rnd(-14,14); d.wz=rnd(-14,14); }
   const pan=screenPan(cx,cy,cz); AU.crack(pan); AU.tinkle(m_(b).glass?26:18,pan,1); AU.thump(.7,0,b.m,pan); H.heavy(); H.burst(7,26);
-  hitStop=SLOW.on?0:85; shake=Math.max(shake,.09); flash=1; sparks(ix,iy,iz,36,4.5,b.m.glass?SPK_GLASS:SPK_GOLD); b.dispose(); next.t=1.1; }
+  hitStop=SLOW.on?0:35; shake=Math.max(shake,.09); flash=1; sparks(ix,iy,iz,36,4.5,b.m.glass?SPK_GLASS:SPK_GOLD); b.dispose(); next.t=.6; }
 const SPK_GLASS=[2,2.6,3],SPK_GOLD2=[3,2.4,1.2];
 const m_=b=>b.m;
 function dice(b,gy){ const cs=.3,out=[]; const x=b.x,n=b.n; const cells={};
@@ -1139,7 +1139,7 @@ function dice(b,gy){ const cs=.3,out=[]; const x=b.x,n=b.n; const cells={};
   for(const k in cells){ const c=cells[k]; if(c.n<2||Math.abs(c.x)>1||Math.abs(c.z)>1) continue; for(let y=Math.max(c.y0,gy+.16)+.12;y<=Math.max(c.y1,gy+.3)&&out.length<44;y+=cs) out.push([c.x,y,c.z]); }
   if(!out.length) out.push([.15,gy+.3,.15]);
   for(const [px,py,pz] of out){ const d=addDebris('cube'); d.mi=b.mi; d.x=px;d.y=py;d.z=pz; d.vx=rnd(-.2,.2); d.vy=Math.min(b.vc[1],-.5)+rnd(-.3,0); d.vz=rnd(-.2,.2); d.r=.12; d.wx=rnd(-1,1); d.wy=rnd(-1,1); d.wz=rnd(-1,1); d.sq=rnd(-.2,.2); d.sqv=rnd(-4,4); }
-  const pan=screenPan(b.c[0],b.c[1],b.c[2]); AU.zing(pan); AU.squelch(.8,.7,b.m,pan,12); H.burst(5,35); shake=Math.max(shake,.04); sparks(b.c[0],gy,b.c[2],14,1.5,SPK_GOLD2); b.dispose(); next.t=1.2; }
+  const pan=screenPan(b.c[0],b.c[1],b.c[2]); AU.zing(pan); AU.squelch(.8,.7,b.m,pan,12); H.burst(5,35); shake=Math.max(shake,.04); sparks(b.c[0],gy,b.c[2],14,1.5,SPK_GOLD2); b.dispose(); next.t=.6; }
 function cutBody(b,N,camO){ const P=b.P; if(P.rigid||b.m.glass){ shatter(b,.6); return; }
   let np=0,cp=[0,0,0],cm=[0,0,0]; for(let i=0;i<b.n;i++){ const s=(b.x[3*i]-camO.x)*N.x+(b.x[3*i+1]-camO.y)*N.y+(b.x[3*i+2]-camO.z)*N.z; const t=s>=0?cp:cm; if(s>=0) np++; t[0]+=b.x[3*i];t[1]+=b.x[3*i+1];t[2]+=b.x[3*i+2]; }
   const frac=np/b.n; if(frac<.12||frac>.88) return false; const V=b.V0*b.sc**3,Req=Math.cbrt(3*V/(4*Math.PI));
@@ -1150,7 +1150,7 @@ function cutBody(b,N,camO){ const P=b.P; if(P.rigid||b.m.glass){ shatter(b,.6); 
   make(cp,frac,1); make(cm,1-frac,-1);
   const pan=screenPan(cc[0],cc[1],cc[2]); AU.swish(pan); AU.squelch(.7,P.s,bm,pan,10); H.medium(); shake=Math.max(shake,.03);
   if(bm.metal) sparks(cc[0],cc[1],cc[2],16,2.5); for(let i=0;i<6;i++) spawnDrop(cc[0],cc[1],cc[2],rnd(-1.5,1.5),rnd(.5,2),rnd(-1.5,1.5),rnd(.02,.04)*bsc,bmi,false);
-  enforceLimit(); next.t=1.0; return true; }
+  enforceLimit(); next.t=.5; return true; }
 
 /* ====================== flujo de caídas ====================== */
 let cur=null; const next={t:.5};
@@ -1160,12 +1160,12 @@ function spawn(release=false){ const k=S.shape,mi=S.mat,sc=sizeScale(); const mc
   if(mch.rebuild&&mch.key!==k+'_'+sc.toFixed(3)) mch.rebuild(k,sc);
   const sp=mch.spawn||{x:0,z:0,vx:0,vz:0}; const b=new Soft(ZEN.on?Math.floor(Math.random()*7):k,ZEN.on?Math.floor(Math.random()*MATS.length):mi,sc,{x:sp.x,y:6.25,z:sp.z},{rot:(mch.lock&&needsFlat(k))?ROT_FLAT:null,soft});
   if(ZEN.on&&mch.rebuild&&mch.key!==b.k+'_'+sc.toFixed(3)){ mch.rebuild(b.k,sc); }
-  b.holdT=release?.3:(S.auto||ZEN.on?.95:1e9); b.spawnV=sp; bodies.push(b); cur=b; enforceLimit(); return b; }
+  b.holdT=release?.2:(S.auto||ZEN.on?.5:1e9); b.spawnV=sp; bodies.push(b); cur=b; enforceLimit(); return b; }
 function releaseCur(){ if(!cur||cur.state!=='hold') return; const sp=cur.spawnV||{}; cur.release(-1.1,sp.vz||0,sp.vx||0); REC.start(); AU.tone({f0:220,f1:160,dur:.12,gain:.08}); }
 function flowFrame(dt){
   if(cur&&cur.state==='free'){ cur.freeT+=dt; if(cur.speed()<.12) cur.lowT+=dt; else cur.lowT=0;
     const pressing=machine.hd&&machine.hd.st!=='idle'&&machine.target===cur;
-    if(!pressing&&(cur.freeT>11||cur.lowT>2.6)){ cur.toy=true; cur=null; next.t=.6; } }
+    if(!pressing&&(cur.freeT>8||cur.lowT>1.6)){ cur.toy=true; cur=null; next.t=.35; } }
   if(!cur){ next.t-=dt; if(next.t<=0){ spawn(); } }
   else if(cur.state==='hold'){ cur.t+=dt; if(cur.t>=cur.holdT) releaseCur(); } }
 
@@ -1355,14 +1355,14 @@ function frame(now){ const w0=performance.now(); let dtR=(now-last)/1000; last=n
   if(REPLAY.on){ REPLAY.frame(dtR); }
   else if(started){
     if(cur&&!SLOW.on&&cur.state==='free'&&machine.slow&&!cur.slowUsed&&machine.slow(cur)){ SLOW.on=true; SLOW.t=0; SLOW.b=cur; cur.slowUsed=true; AU.tone({f0:420,f1:160,dur:.5,gain:.05,send:.6}); }
-    if(SLOW.on){ SLOW.t+=dtR; if(SLOW.t>2.6||SLOW.b.state!=='free'||(SLOW.t>.5&&!machine.slow(SLOW.b))) SLOW.on=false; }
+    if(SLOW.on){ SLOW.t+=dtR; if(SLOW.t>1.2||SLOW.b.state!=='free'||(SLOW.t>.5&&!machine.slow(SLOW.b))) SLOW.on=false; }
     if(cur&&cur.stuck>.8) cur.slowUsed=false;
-    const tgt=SLOW.on?.25:1; ts+=(tgt-ts)*(1-Math.exp(-dtR*(SLOW.on?9:2.6))); zoomK+=((SLOW.on?1:0)-zoomK)*(1-Math.exp(-dtR*(SLOW.on?3.2:1.8)));
-    let simDt=dtR*ts*(ZEN.on?.6:1); if(hitStop>0){ hitStop-=dtR*1000; simDt=0; }
+    const tgt=SLOW.on?.5:1; ts+=(tgt-ts)*(1-Math.exp(-dtR*(SLOW.on?8:6))); zoomK+=((SLOW.on?1:0)-zoomK)*(1-Math.exp(-dtR*(SLOW.on?3.2:1.8)));
+    let simDt=dtR*ts*SIM_SPEED*(ZEN.on?.6:1); if(hitStop>0){ hitStop-=dtR*1000; simDt=0; }
     flowFrame(dtR*(ZEN.on?.6:1)); touchFrame(dtR);
     for(let i=0;i<bodies.length;i++){ const b=bodies[i]; b.machTouch=0; b.wireT=0; b.headT=0; b.wallT=-1; if(b.state==='free'||b.state==='melt') b.params(); } // parámetros: una vez por frame
     // paso fijo: subpasos de 1/240 (4 por cada 1/60); máximo 3 pasos de 1/60 por frame (2 si el equipo va justo)
-    acc+=simDt; const maxSub=SUBS*(Q.level>=2?3:2); let ns=0; while(acc>=HSTEP&&ns<maxSub){ physics(HSTEP); acc-=HSTEP; ns++; } if(ns>=maxSub) acc=0;
+    acc+=simDt; const maxSub=Math.ceil(SUBS*SIM_SPEED)*(Q.level>=2?3:2); let ns=0; while(acc>=HSTEP&&ns<maxSub){ physics(HSTEP); acc-=HSTEP; ns++; } if(ns>=maxSub) acc=0;
     if(simDt>0){ debrisStep(simDt); dropsStep(simDt); sparksStep(simDt); strandsStep(); }
     for(let i=bodies.length-1;i>=0;i--){ const b=bodies[i]; if(!b) continue;
       if(b.state==='hold'){ b.hold(dtR); b.frame(); continue; }
