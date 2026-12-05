@@ -6,7 +6,16 @@ const WOOD=(()=>{ const S_=256,cv=document.createElement('canvas'); cv.width=cv.
   for(let i=0;i<70;i++){ const u=Math.random()*S_,w=.6+Math.random()*2.4; x.strokeStyle=`rgba(${120+Math.random()*30|0},${70+Math.random()*25|0},30,${.12+Math.random()*.22})`; x.lineWidth=w; x.beginPath();
     for(let v=0;v<=S_;v+=8){ const uu=u+Math.sin(v*.03+i)*3+Math.sin(v*.11+i*2)*1.2; v?x.lineTo(uu,v):x.moveTo(uu,v); } x.stroke(); } // vetas a lo largo del rodillo
   const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=4; return t; })();
-const M_WOOD=new THREE.MeshPhysicalMaterial({map:WOOD,roughness:.5,clearcoat:.25,clearcoatRoughness:.4}), M_WOODDK=new THREE.MeshPhysicalMaterial({map:WOOD,color:0x9a6a40,roughness:.45,clearcoat:.3,clearcoatRoughness:.35});
+const M_WOOD=new THREE.MeshPhysicalMaterial({map:WOOD,roughness:.5,clearcoat:.25,clearcoatRoughness:.4}), M_WOODDK=new THREE.MeshPhysicalMaterial({map:WOOD,color:0xd9b48a,roughness:.45,clearcoat:.3,clearcoatRoughness:.35});
+// tabla de madera de verdad: tablones con vetas, nudos y juntas (#C8975F)
+const BOARD_TEX=(()=>{ const S_=1024,cv=document.createElement('canvas'); cv.width=cv.height=S_; const x=cv.getContext('2d'); x.fillStyle='#C8975F'; x.fillRect(0,0,S_,S_); const NP=5,pw=S_/NP;
+  for(let p=0;p<NP;p++){ const x0=p*pw,tone=rnd(-14,14); x.fillStyle=`rgba(${tone>0?255:60},${tone>0?220:35},${tone>0?170:10},${Math.abs(tone)/90})`; x.fillRect(x0,0,pw,S_);
+    for(let i=0;i<46;i++){ const u=x0+Math.random()*pw,w=.5+Math.random()*2.2,ph=Math.random()*9; x.strokeStyle=`rgba(${110+Math.random()*40|0},${62+Math.random()*30|0},${26+Math.random()*16|0},${.08+Math.random()*.2})`; x.lineWidth=w; x.beginPath();
+      for(let v=0;v<=S_;v+=10){ const uu=u+Math.sin(v*.012+ph)*5+Math.sin(v*.047+ph*2)*1.6; v?x.lineTo(uu,v):x.moveTo(uu,v); } x.stroke(); }
+    for(let k=0;k<(Math.random()<.6?1:2);k++){ const kx=x0+pw*rnd(.25,.75),ky=Math.random()*S_; for(let r=26;r>2;r-=4){ x.strokeStyle=`rgba(92,52,22,${.12+(26-r)/120})`; x.lineWidth=1.6; x.beginPath(); x.ellipse(kx,ky,r*.55,r*1.25,0,0,TAU); x.stroke(); } } // nudos
+    x.fillStyle='rgba(70,38,14,.55)'; x.fillRect(x0,0,2.5,S_); x.fillStyle='rgba(255,236,200,.25)'; x.fillRect(x0+2.5,0,1.5,S_); } // juntas entre tablones
+  const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; t.needsUpdate=true; return t; })();
+const M_BOARD=new THREE.MeshStandardMaterial({map:BOARD_TEX,roughness:.6,metalness:0}); MERGEABLE.add(M_BOARD);
 const FLOUR=(()=>{ const S_=512,cv=document.createElement('canvas'); cv.width=cv.height=S_; const x=cv.getContext('2d');
   for(let i=0;i<26;i++){ const px=Math.random()*S_,py=Math.random()*S_,r=30+Math.random()*90,g=x.createRadialGradient(px,py,0,px,py,r); g.addColorStop(0,'rgba(255,253,248,.55)'); g.addColorStop(1,'rgba(255,253,248,0)'); x.fillStyle=g; x.fillRect(px-r,py-r,2*r,2*r); }
   for(let i=0;i<9000;i++){ x.fillStyle=`rgba(255,255,250,${Math.random()*.5})`; const s=Math.random()*1.6+.4; x.fillRect(Math.random()*S_,Math.random()*S_,s,s); } // polvo de harina
@@ -15,13 +24,13 @@ function starPoly(n,ro,ri){ const p=[]; for(let i=0;i<n*2;i++){ const a=i/(n*2)*
 function inPoly(p,x,y){ let c=false; for(let i=0,j=p.length-1;i<p.length;j=i++){ const a=p[i],b=p[j]; if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0]) c=!c; } return c; }
 registerMachine({ name:'Rodillo de amasar',
   build(){ this.board=.22; this.R=.22; this.rs='idle'; this.px=0; this.py=2.4; this.t=0;
-    mm(new THREE.BoxGeometry(2.6,this.board,2.2),M.marbleTop,0,this.board/2,0); mm(new THREE.BoxGeometry(2.66,.04,2.26),M.gold,0,.02,0); const lip=(w,d)=>{ const y=this.board+.07; for(const k of [-1,1]){ mm(new THREE.BoxGeometry(w+.1,.14,.05),M.gold,0,y,k*(d/2+.025)); mcol(cBox(0,y,k*(d/2+.025),w/2+.05,.07,.025,.012,{tag:'lip',fr:.8})); mm(new THREE.BoxGeometry(.05,.14,d),M.gold,k*(w/2+.025),y,0); mcol(cBox(k*(w/2+.025),y,0,.025,.07,d/2,.012,{tag:'lip',fr:.8})); } }; lip(2.6,2.2);
+    mm(new THREE.BoxGeometry(2.6,this.board,2.2),M_BOARD,0,this.board/2,0); mm(new THREE.BoxGeometry(2.66,.04,2.26),M.gold,0,.02,0); const lip=(w,d)=>{ const y=this.board+.07; for(const k of [-1,1]){ mm(new THREE.BoxGeometry(w+.1,.14,.05),M.gold,0,y,k*(d/2+.025)); mcol(cBox(0,y,k*(d/2+.025),w/2+.05,.07,.025,.012,{tag:'lip',fr:.8})); mm(new THREE.BoxGeometry(.05,.14,d),M.gold,k*(w/2+.025),y,0); mcol(cBox(k*(w/2+.025),y,0,.025,.07,d/2,.012,{tag:'lip',fr:.8})); } }; lip(2.6,2.2);
     const fl=mm(new THREE.PlaneGeometry(2.56,2.16),new THREE.MeshStandardMaterial({map:FLOUR,transparent:true,depthWrite:false,roughness:1}),0,this.board+.002,0); fl.rotation.x=-Math.PI/2; fl.castShadow=false; fl.userData.noMerge=true; // harina sobre el mármol
     mcol(cBox(0,this.board/2,0,1.3,this.board/2,1.1,.02,{tag:'board',fr:1.6})); aoSpot(0,0,2.3,.3);
-    const g=new THREE.Group(); MG.add(g); this.pg=g; const rg=new THREE.Group(); g.add(rg); this.rg=rg; const L=.95,R=this.R,bv=.04,pts=[new THREE.Vector2(0,-L)];
+    const g=new THREE.Group(); MG.add(g); this.pg=g; const rg=new THREE.Group(); g.add(rg); this.rg=rg; const L=1.07,R=this.R,bv=.04,pts=[new THREE.Vector2(0,-L)];
     for(let i=0;i<=6;i++){ const a=i/6*Math.PI/2; pts.push(new THREE.Vector2(R-bv+Math.sin(a)*bv,-L+bv-Math.cos(a)*bv)); } for(let i=0;i<=6;i++){ const a=i/6*Math.PI/2; pts.push(new THREE.Vector2(R-bv+Math.cos(a)*bv,L-bv+Math.sin(a)*bv)); } pts.push(new THREE.Vector2(0,L));
     mm(new THREE.LatheGeometry(pts,64),M_WOOD,0,0,0,rg).rotation.x=Math.PI/2;
-    for(const ez of [-1,1]){ const hp=[[0,0],[.075,0],[.075,.03],[.05,.06],[.05,.1],[.07,.18],[.075,.3],[.065,.38],[.04,.42],[0,.43]].map(([r,y])=>new THREE.Vector2(r,y)); // mango torneado
+    for(const ez of [-1,1]){ const hp=[[0,0],[.07,0],[.07,.025],[.048,.055],[.046,.1],[.064,.18],[.07,.28],[.068,.34],[.058,.37],[.03,.385],[0,.388]].map(([r,y])=>new THREE.Vector2(r,y)); // mango torneado
       const hd=mm(new THREE.LatheGeometry(hp,32),M_WOODDK,0,0,ez*(L+.005),g); hd.rotation.x=ez*Math.PI/2; mm(new THREE.CylinderGeometry(.08,.08,.025,24),M.gold,0,0,ez*(L+.02),g).rotation.x=Math.PI/2; }
     mergeStatic(g);
     this.pc=mcol(cBox(0,this.py,0,R,R,L,R,{tag:'head',fr:1.2}));
@@ -38,8 +47,17 @@ registerMachine({ name:'Rodillo de amasar',
     const spg=this.spat=new THREE.Group(); MG.add(spg); spg.visible=false; // espátula dorada que levanta la galleta
     mm(new THREE.BoxGeometry(.56,.014,.44),M.gold,0,0,0,spg).userData.noMerge=true; const nk=mm(new THREE.CylinderGeometry(.025,.025,.34,10),M.goldDk,.42,.07,0,spg); nk.rotation.z=1.2; nk.userData.noMerge=true;
     const hd2=mm(new THREE.CylinderGeometry(.045,.05,.42,16),M_WOODDK,.74,.2,0,spg); hd2.rotation.z=Math.PI/2; hd2.userData.noMerge=true;
+    // polvo de harina que levanta el rodillo (cosmético: no es materia del cuerpo)
+    const FN=this.fN=90; this.fP=new Float32Array(FN*3).fill(-99); this.fV=new Float32Array(FN*3); this.fT=new Float32Array(FN).fill(9); this.fk=0; const fg=new THREE.BufferGeometry(); fg.setAttribute('position',new THREE.BufferAttribute(this.fP,3).setUsage(THREE.DynamicDrawUsage));
+    const pc=document.createElement('canvas'); pc.width=pc.height=32; const px=pc.getContext('2d'),gr=px.createRadialGradient(16,16,0,16,16,16); gr.addColorStop(0,'rgba(255,255,255,1)'); gr.addColorStop(1,'rgba(255,255,255,0)'); px.fillStyle=gr; px.fillRect(0,0,32,32);
+    this.fM=new THREE.Points(fg,new THREE.PointsMaterial({color:0xfffaf0,size:.06,map:new THREE.CanvasTexture(pc),transparent:true,opacity:.7,depthWrite:false})); this.fM.frustumCulled=false; this.fM.userData.noMerge=true; MG.add(this.fM);
     this.zone={x:0,y:.6,z:0,hx:1.2,hy:.7,hz:1.1}; this.setP(-2.25,this.R,1); },
-  setP(x,y,h){ const c=this.pc; c.vx=(x-this.px)/h; c.vy=(y-this.py)/h; c.vz=0; this.rg.rotation.z-=(x-this.px)/this.R; this.px=x; this.py=y; c.cx=x; c.cy=y; c.upd(); this.pg.position.set(x,y,0); },
+  flour(x,y,z,n,sp){ for(let k=0;k<n;k++){ const i=this.fk++%this.fN,i3=3*i; this.fP[i3]=x+rnd(-.05,.05); this.fP[i3+1]=y; this.fP[i3+2]=z+rnd(-.05,.05); this.fV[i3]=rnd(-1,1)*sp; this.fV[i3+1]=rnd(.2,.6)*sp; this.fV[i3+2]=rnd(-1,1)*sp; this.fT[i]=0; } },
+  flourStep(h){ let any=false; for(let i=0;i<this.fN;i++){ if(this.fT[i]>1.4) continue; const i3=3*i; this.fT[i]+=h; any=true; const d=Math.exp(-h*3.5); this.fV[i3]*=d; this.fV[i3+1]=this.fV[i3+1]*d-.25*h; this.fV[i3+2]*=d;
+      this.fP[i3]+=this.fV[i3]*h; this.fP[i3+1]=Math.max(this.board+.01,this.fP[i3+1]+this.fV[i3+1]*h); this.fP[i3+2]+=this.fV[i3+2]*h; if(this.fT[i]>1.4) this.fP[i3+1]=-99; }
+    if(any) this.fM.geometry.attributes.position.needsUpdate=true; },
+  setP(x,y,h){ const c=this.pc; if(this.fP&&y<=this.board+this.R+.02&&Math.abs(x-this.px)>2e-4&&Math.random()<Math.min(.9,Math.abs(x-this.px)*45)) this.flour(x-Math.sign(x-this.px)*this.R*.8,this.board+.03,rnd(-.95,.95),2,.35); // harina al rodar
+    c.vx=(x-this.px)/h; c.vy=(y-this.py)/h; c.vz=0; this.rg.rotation.z-=(x-this.px)/this.R; this.px=x; this.py=y; c.cx=x; c.cy=y; c.upd(); this.pg.position.set(x,y,0); },
   reset(){ this.rs='idle'; this.t=0; this.target=null; this.setP(-2.25,this.R,1); this.clearSheet(); },
   clearSheet(){ this.T.fill(0); this.sheet.visible=false; this.sg.setDrawRange(0,0); this.son=false; this.fade=0; this.cutter.visible=false; if(this.cookie){ this.cookie.geometry.dispose(); MG.remove(this.cookie); this.cookie=null; } },
   busy(){ return this.rs!=='idle'; },
@@ -60,7 +78,7 @@ registerMachine({ name:'Rodillo de amasar',
   xlim(){ let lo=1e9,hi=-1e9; for(const o of this.tg) if(o.state==='free'){ lo=Math.min(lo,o.c[0]-o.radMax); hi=Math.max(hi,o.c[0]+o.radMax); } if(lo>hi){ const [a,c]=this.ext(); lo=a; hi=c; } this.lo=clamp(lo-.12,-.95,.95); this.hi=clamp(hi+.12,-.95,.95); },
   depositStrip(o,x,dv){ const T=this.T,NX=this.NX,NZ=this.NZ,R=this.R*.95,rr=o.radMax*1.15; let n=0; const C=this.T2;
     for(let j=0;j<NZ;j++) for(let i=0;i<NX;i++){ const k=j*NX+i; if(!this.ok[k]) continue; const cx=this.x0+i*this.dx,cz=this.z0+j*this.dz; if(Math.abs(cx-x)<R&&Math.hypot(cx-o.c[0],cz-o.c[2])<rr) C[n++]=k; }
-    if(!n){ const i=clamp(Math.round((o.c[0]-this.x0)/this.dx),0,NX-1),j=clamp(Math.round((o.c[2]-this.z0)/this.dz),0,NZ-1); C[n++]=j*NX+i; }
+    for(let rad=Math.max(rr,.3);!n&&rad<2.5;rad*=1.6) for(let j=0;j<NZ;j++) for(let i=0;i<NX;i++){ const k=j*NX+i; if(this.ok[k]&&Math.hypot(this.x0+i*this.dx-o.c[0],this.z0+j*this.dz-o.c[2])<rad) C[n++]=k; } // nunca todo en una celda (haría una espiga)
     const hh=dv/(n*this.dx*this.dz); for(let q=0;q<n;q++) T[C[q]]+=hh; this.dirty=true; },
   // cuerpo → lámina: la altura de cada celda es el techo del cuerpo encima; luego se ajusta para conservar el volumen exacto
   toSheet(b){ const T=this.T,NX=this.NX,NZ=this.NZ,x=b.x,r0=this.dx*1.7; T.fill(0);
@@ -100,7 +118,7 @@ registerMachine({ name:'Rodillo de amasar',
     for(let j=0;j<NZ;j++) for(let i=0;i<NX;i++){ const x=this.x0+i*this.dx-cx,z=this.z0+j*this.dz-cz; if(inPoly(P,x,-z)){ const k=j*NX+i; th+=T[k]; c++; T[k]=0; } }
     const cv=th*this.dx*this.dz; th=Math.max(.03,c?th/c:.05); this.ckVol=cv; this.ckTh=th; const sh=new THREE.Shape(P.map(([a,b])=>new THREE.Vector2(a*.97,b*.97))); const g=new THREE.ExtrudeGeometry(sh,{depth:Math.max(.01,th-.02),bevelEnabled:true,bevelThickness:.012,bevelSize:.012,bevelSegments:3,curveSegments:4});
     const ck=this.cookie=new THREE.Mesh(g,bodyMat(this.mi)); ck.rotation.x=-Math.PI/2; ck.position.set(cx,this.board+.015,cz); ck.castShadow=true; ck.receiveShadow=true; MG.add(ck); this.ckv=0; this.cks=1; this.dirty=true; },
-  update(h){ this.t+=h; let x=this.px,y=this.py; let b=this.target;
+  update(h){ this.t+=h; if(this.fP) this.flourStep(h); let x=this.px,y=this.py; let b=this.target;
     if(this.cookie){ this.ckv+=(-(this.cks-1)*240-this.ckv*9)*h; this.cks+=this.ckv*h; this.cookie.scale.set(2-this.cks,2-this.cks,this.cks);  }
     if(this.rs==='idle'){ let c=null; for(const o of bodies) if(o.state==='free'&&!o.done&&o.c[1]<this.board+1.2&&Math.abs(o.c[0])<1.1&&Math.abs(o.c[2])<1&&o.speed()<.4){ c=o; break; } if(c){ this.settle=(this.settle||0)+h; if(this.settle>.35){ this.rs='go'; this.t=0; this.target=c; this.settle=0; this.pass=0; } } else this.settle=0; }
     else if(this.rs==='go'||this.rs==='press'||this.rs==='roll'){ if(!b||b.state!=='free') this.rs='away'; }

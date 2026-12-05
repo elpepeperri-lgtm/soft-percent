@@ -4,7 +4,7 @@ registerMachine({ name:'Cortador de cubos',
   // firme → cubos de bordes vivos · medio → cubos blandos que tiemblan · líquido → se escurre en gotas aunque nadie lo apriete
   build(){ const y=1.55,hs=1.05; this.y=y; this.cs=.3;
     for(const s of [-1,1]){ barX(-hs,hs,y,s*hs,.05,M.gold); mcol(cCapsule(-hs,y,s*hs,hs,y,s*hs,.05,{tag:'frame'})); const m=mm(new THREE.CapsuleGeometry(.05,hs*2,6,12),M.gold,s*hs,y,0); m.rotation.x=Math.PI/2; mcol(cCapsule(s*hs,y,-hs,s*hs,y,hs,.05,{tag:'frame'})); }
-    for(let k=-3;k<=3;k++){ const c=k*.3; barX(-hs,hs,y,c,.012,M.goldDk); mcol(cCapsule(-hs,y,c,hs,y,c,.016,{tag:'wire',fr:.2})); const m=mm(new THREE.CapsuleGeometry(.012,hs*2,4,8),M.goldDk,c,y,0); m.rotation.x=Math.PI/2; mcol(cCapsule(c,y,-hs,c,y,hs,.016,{tag:'wire',fr:.2})); }
+    for(let k=-3;k<=3;k++){ const c=k*.3; barX(-hs,hs,y,c,.0075,M_CHROME); mcol(cCapsule(-hs,y,c,hs,y,c,.016,{tag:'wire',fr:.2})); const m=mm(new THREE.CapsuleGeometry(.0075,hs*2,4,8),M_CHROME,c,y,0); m.rotation.x=Math.PI/2; mcol(cCapsule(c,y,-hs,c,y,hs,.016,{tag:'wire',fr:.2})); }
     mcol(cBox(0,y,0,.93,.02,.93,.012,{tag:'wire',fr:.3,bodyOnly:true})); // la rejilla sostiene el cuerpo (los cubos sí caen entre los alambres)
     for(const sx of [-1,1]) for(const sz of [-1,1]) post(sx*hs,sz*hs,y,.05);
     mkLid(this); this.hd=mkHead(.97,.14,.97,2.9); this.hd.set(2.9,-1.95,1);
@@ -48,7 +48,7 @@ registerMachine({ name:'Cortador de cubos',
     if(m.sheen&&m.rough>.9){ for(let i=0;i<5;i++){ const d=addDebris('blob'); d.mi=b.mi; d.vol=vol/5; d.x=cx+rnd(-.1,.1); d.y=y+rnd(-.08,.08); d.z=cz+rnd(-.1,.1); d.vx=rnd(-.3,.3); d.vy=-rnd(.1,.4); d.vz=rnd(-.3,.3); d.r=rnd(.035,.06); d.wx=rnd(-2,2); d.wz=rnd(-2,2); } return; } // la arena se desmorona
     const d=addDebris('chunk'); CHUNK_MI=b.mi; d.mi=b.mi; d.vol=vol; d.x=cx; d.y=y; d.z=cz; d.vx=rnd(-.06,.06); d.vy=-rnd(.05,.25); d.vz=rnd(-.06,.06); d.r=cs*.47;
     d.sx=rnd(.86,1.02); d.sy=f*rnd(.9,1.04); d.sz=rnd(.86,1.02); d.qt.setFromEuler(_e.set(rnd(-.08,.08),rnd(-.15,.15),rnd(-.08,.08)));
-    d.wx=firm?rnd(-.6,.6):rnd(-.15,.15); d.wy=rnd(-.3,.3); d.wz=firm?rnd(-.6,.6):rnd(-.15,.15); d.sq=firm?0:rnd(.15,.3); d.sqv=0; },
+    d.vx=d.vz=0; d.vy=-.08; d.glue=rnd(.28,.5); d.wx=d.wy=d.wz=0; d.sq=firm?0:rnd(.15,.3); d.sqv=0; },
   reset(){ if(this.len&&this.vol()>1e-6) this.flush(null); }, // lo que colgaba cae como cubos, nunca se borra
   expel(){ if(this.len) this.flush(null); },
   slow(b){ return false; } });

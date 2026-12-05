@@ -56,7 +56,7 @@ class Rope{ constructor(){ this.max=60; this.CAP=5; this.N=0; this.x=new Float32
     this.swell=lerp(1.03,1.2,k); this.rough=s<.32?(.32-s)*.55:0; this.flat=s>.68?Math.min(.5,(s-.68)*1.6):0; return this; } // duro: tieso, rugoso y se parte en trozos · blando: se hincha al salir, se enrolla y se desparrama · líquido: hilo delgado
   insert(x,y,z){ if(this.N>=this.max) return false; this.x.copyWithin(3,0,this.N*3); this.o.copyWithin(3,0,this.N*3); this.cf.copyWithin(1,0,this.N); this.nid.copyWithin(1,0,this.N); this.ts.copyWithin(1,0,this.N); this.ts[0]=this.tsCur;
     this.x[0]=x;this.x[1]=y;this.x[2]=z; this.ang=(this.ang||Math.random()*TAU)+.35; this.o[0]=x-Math.cos(this.ang)*.004;this.o[1]=y+.012;this.o[2]=z-Math.sin(this.ang)*.004; this.cf[0]=0; this.nid[0]=++this.cnt; this.N++; this.still=0;
-    if(this.N>2){ const k=.0035*(.7+Math.random()*.6); this.o[3]-=Math.cos(this.ang)*k; this.o[5]-=Math.sin(this.ang)*k; } return true; } // empujón lateral que gira: la tira se enrolla al apoyarse
+    if(this.N>2){ const k=.0052*(.7+Math.random()*.6); this.o[3]-=Math.cos(this.ang)*k; this.o[5]-=Math.sin(this.ang)*k; } return true; } // empujón lateral que gira: la tira se enrolla al apoyarse
   step(h,nozzle){ const N=this.N,x=this.x,o=this.o,g=9.8*h*h; if(this.still>1.5) return; let mv=0;
     for(let i=0;i<N;i++){ if(i===0&&this.pin){ x[0]=nozzle.x;x[1]=nozzle.y;x[2]=nozzle.z; o[0]=x[0];o[1]=x[1];o[2]=x[2]; continue; }
       const i3=3*i,vx=(x[i3]-o[i3])*.995,vy=(x[i3+1]-o[i3+1])*.995,vz=(x[i3+2]-o[i3+2])*.995; o[i3]=x[i3];o[i3+1]=x[i3+1];o[i3+2]=x[i3+2]; mv+=Math.abs(vx)+Math.abs(vy)+Math.abs(vz);

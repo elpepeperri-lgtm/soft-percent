@@ -6,7 +6,7 @@ const PED=new THREE.Group(); scene.add(PED);
   mesh(new THREE.CylinderGeometry(PED_R,PED_R,7.58,12,1,true,-w,2*w),M.marble,0,-1.42-3.79,0,PED); mesh(new THREE.CylinderGeometry(PED_R,PED_R,.17,12,1,true,-w,2*w),M.marble,0,-.085,0,PED); }
 mesh(new THREE.RingGeometry(HOLE.r,PED_R,128,6),M.marbleTop,0,0,0,PED).rotation.x=-Math.PI/2;
 for(const [y,h] of [[-.07,.14],[-2.4,.26]]) mesh(new THREE.CylinderGeometry(PED_R+.03,PED_R+.03,h,128,1,true),M.gold,0,y,0,PED);
-mesh(new THREE.TorusGeometry(PED_R-.02,.075,14,160),M.gold,0,.015,0,PED).rotation.x=Math.PI/2; // borde dorado: también es un labio que no deja caer nada por el lado
+mesh(new THREE.TorusGeometry(PED_R-.03,.095,16,160),M.gold,0,.03,0,PED).rotation.x=Math.PI/2; // borde dorado: también es un labio que no deja caer nada por el lado
 mesh(new THREE.CylinderGeometry(HOLE.r,HOLE.r,2.4,48,1,true),M.hole,0,-1.2,0,PED,false);
 mesh(new THREE.CircleGeometry(HOLE.r,32),M.black,0,-2.35,0,PED,false).rotation.x=-Math.PI/2;
 mesh(new THREE.TorusGeometry(HOLE.r+.14,.11,28,96),M.gold,HOLE.x,.06,HOLE.z,PED).rotation.x=Math.PI/2;
@@ -16,7 +16,10 @@ const TUBE={cz:-.2,R:.95,t:.07,y0:3.1,y1:8.4};
 { const h=TUBE.y1-TUBE.y0, cy=(TUBE.y0+TUBE.y1)/2;
   mesh(new THREE.CylinderGeometry(TUBE.R,TUBE.R,h,72,1,true,Math.PI/2,Math.PI),M.marbleSm,0,cy,TUBE.cz,PED);
   mesh(new THREE.CylinderGeometry(TUBE.R+.14,TUBE.R+.14,h,72,1,true,Math.PI/2,Math.PI),M.marbleSm,0,cy,TUBE.cz,PED);
-  for(const y of [TUBE.y0,TUBE.y1-.02]){ const r=mesh(new THREE.TorusGeometry(TUBE.R+.07,.06,12,64,Math.PI),M.gold,0,y,TUBE.cz,PED); r.rotation.x=Math.PI/2; r.rotation.z=Math.PI; }
+  { const R=TUBE.R,y=0,pf=[[R-.004,.07],[R-.016,.05],[R-.016,.018],[R+.004,-.012],[R+.136,-.012],[R+.156,.018],[R+.156,.05],[R+.144,.07]].map(([a,b])=>new THREE.Vector2(a,b+y)); // borde de oro biselado: tapa la ranura entre las paredes
+    const g=new THREE.LatheGeometry(pf,72,Math.PI/2,Math.PI); g.computeVertexNormals(); mesh(g,M.gold,0,TUBE.y0,TUBE.cz,PED);
+    const cap=new THREE.RingGeometry(R-.016,R+.156,72,1,0,Math.PI); cap.rotateX(-Math.PI/2); mesh(cap,M.gold,0,TUBE.y0+.07,TUBE.cz,PED); }
+  { const r=mesh(new THREE.TorusGeometry(TUBE.R+.07,.06,12,64,Math.PI),M.gold,0,TUBE.y1-.02,TUBE.cz,PED); r.rotation.x=Math.PI/2; r.rotation.z=Math.PI; }
   for(const sx of [-1,1]) mesh(new THREE.BoxGeometry(.14,h,.08),M.marble,sx*(TUBE.R+.07),cy,TUBE.cz,PED); }
 mergeStatic(PED);
 

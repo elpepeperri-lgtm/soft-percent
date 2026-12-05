@@ -102,12 +102,12 @@ Ley de oro: nada deja de existir de un frame a otro. Todo sale por el agujero al
 - [x] Estructura completa: columnas, travesaño, cilindro hidráulico, plato biselado con canal de goteo
 
 ## P5 — Pulido visual por máquina
-- [ ] Rodillo: tabla de madera real, rodillo largo con mangos que giran, sin punta roja, harina
-- [ ] Extrusora: disco de molde visible, manivela lateral, tiras con volumen que se enrollan
-- [ ] Cubos: alambres finos tensos, cubos redondeados que salen pegados y se separan
-- [ ] Hilo: vibración + "twang" tras cortar
-- [ ] Tubo sin pieza negra (borde de oro biselado)
-- [ ] Pared con luz de ventana, sombra de marco, degradado y zócalo de mármol
+- [x] Rodillo: tabla de madera real, rodillo largo con mangos que giran, sin punta roja, harina
+- [x] Extrusora: disco de molde visible, manivela lateral, tiras con volumen que se enrollan
+- [x] Cubos: alambres finos tensos, cubos redondeados que salen pegados y se separan
+- [x] Hilo: vibración + "twang" tras cortar
+- [x] Tubo sin pieza negra (borde de oro biselado)
+- [x] Pared con luz de ventana, sombra de marco, degradado y zócalo de mármol
 
 ## P6 — Verificación
 - [ ] Repaso de cada máquina × material × 0/50/100 %: nada desaparece, nada se atasca, nada en bucle, volumen cuadra

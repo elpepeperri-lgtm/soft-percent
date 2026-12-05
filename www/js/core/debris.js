@@ -24,7 +24,7 @@ const BLOB_MAX=36; const blobGeo=(()=>{ const g=new THREE.BoxGeometry(1,1,1,6,6,
   g.computeVertexNormals(); return g; })();
 const shardIM=mkIM(shardGeo,SHARD_MAX), cubeIM=mkIM(cubeGeo,CUBE_MAX), blobIM=mkIM(blobGeo,BLOB_MAX);
 // trozo cortado (cortador de cubos): caras laterales planas de alambre, arriba/abajo rasgadas; se dibuja con el material REAL del cuerpo
-const CHUNK_MAX=36; let CHUNK_MI=0; const chunkGeo=(()=>{ const g=new THREE.BoxGeometry(1,1,1,6,6,6),a=g.attributes.position.array,rr=.07,v=new V3(),c=new V3();
+const CHUNK_MAX=36; let CHUNK_MI=0; const chunkGeo=(()=>{ const g=new THREE.BoxGeometry(1,1,1,6,6,6),a=g.attributes.position.array,rr=.12,v=new V3(),c=new V3();
   for(let i=0;i<a.length;i+=3){ v.set(a[i],a[i+1],a[i+2]); c.copy(v).clampScalar(-.5+rr,.5-rr); v.sub(c).normalize().multiplyScalar(rr).add(c);
     if(Math.abs(v.y)>.46){ const n=Math.sin(v.x*17.3+v.z*9.1)*.5+Math.sin(v.x*7.7-v.z*21.4)*.5; v.y+=Math.sign(v.y)*n*.035; } // rasgado
     a[i]=v.x;a[i+1]=v.y;a[i+2]=v.z; }
@@ -35,12 +35,12 @@ for(let i=0;i<SHARD_MAX+CUBE_MAX+BLOB_MAX+CHUNK_MAX+4;i++) DPOOL.push({qt:new TH
 function addDebris(kind){ const max=kind==='cube'?CUBE_MAX:kind==='blob'?BLOB_MAX:kind==='chunk'?CHUNK_MAX:SHARD_MAX; let cnt=0,old=-1; for(let i=0;i<DEB.length;i++) if(DEB[i].kind===kind){ cnt++; if(old<0) old=i; }
   if(cnt>=max-6) sweepReq('debris'); // casi lleno: el brazo limpiador manda todo al frasco
   if(cnt>=max){ const d=DEB[old]; for(let j=old;j<DEB.length-1;j++) DEB[j]=DEB[j+1]; DEB.length--; pudDeposit(d.x,d.z,d.vol||0,d.mi); DPOOL.push(d); } // último recurso: el más viejo se funde en el charco
-  const d=DPOOL.pop(); d.kind=kind; d.t=0; d.sleep=false; d.dead=false; d.sq=0; d.sqv=0; d.sx=d.sy=d.sz=1; d.vol=0; d.qt.identity(); DEB.push(d); return d; }
+  const d=DPOOL.pop(); d.kind=kind; d.t=0; d.sleep=false; d.dead=false; d.sq=0; d.sqv=0; d.sx=d.sy=d.sz=1; d.vol=0; d.glue=0; d.qt.identity(); DEB.push(d); return d; }
 function compactDebris(){ let j=0; for(let i=0;i<DEB.length;i++){ const d=DEB[i]; if(d.dead) DPOOL.push(d); else DEB[j++]=d; } DEB.length=j; }
 function clearDebris(){ for(const d of DEB) DPOOL.push(d); DEB.length=0; }
 function debrisStep(dt){ const subs=2,h=dt/subs,g=9.8;
   for(let s=0;s<subs;s++){
-    for(let i=0;i<DEB.length;i++){ const d=DEB[i]; if(d.sleep||d.dead) continue; d.vx+=G[0]*g*h; d.vy+=G[1]*g*h; d.vz+=G[2]*g*h; d.x+=d.vx*h; d.y+=d.vy*h; d.z+=d.vz*h;
+    for(let i=0;i<DEB.length;i++){ const d=DEB[i]; if(d.sleep||d.dead) continue; if(d.glue>0){ d.glue-=h; if(d.glue<=0){ d.vx+=rnd(-.22,.22); d.vz+=rnd(-.22,.22); d.wx=rnd(-1.6,1.6); d.wz=rnd(-1.6,1.6); } } /* los cubos salen pegados y luego se separan */ d.vx+=G[0]*g*h; d.vy+=G[1]*g*h; d.vz+=G[2]*g*h; d.x+=d.vx*h; d.y+=d.vy*h; d.z+=d.vz*h;
       if(pushOut(d,d.r)){ const vn=d.vx*PO.nx+d.vy*PO.ny+d.vz*PO.nz;
         if(vn<0){ const e=d.kind==='shard'?.38:d.kind==='blob'?.04:.12; d.vx-=(1+e)*vn*PO.nx; d.vy-=(1+e)*vn*PO.ny; d.vz-=(1+e)*vn*PO.nz; const f=d.kind==='shard'?.08:d.kind==='blob'?.35:.2; d.vx*=1-f; d.vz*=1-f; d.vy*=1-f*.5;
           d.wx*=.8; d.wz*=.8; d.wx+=d.vz*.6; d.wz-=d.vx*.6;

@@ -93,7 +93,8 @@ function mergeStatic(parent){ const by=new Map(),rm=[];
   for(let r=0;r<3;r++) for(let c=0;c<2;c++){ const gx=x.createLinearGradient(0,r*40,0,r*40+36); gx.addColorStop(0,'rgba(255,236,205,.55)'); gx.addColorStop(1,'rgba(255,226,190,.32)'); x.fillStyle=gx; x.fillRect(c*30,r*40,25,35); } x.restore();
   const rg=x.createRadialGradient(W*.52,Hh*.3,6,W*.52,Hh*.3,W*.75); rg.addColorStop(0,'rgba(255,240,215,.32)'); rg.addColorStop(1,'rgba(255,240,215,0)'); x.fillStyle=rg; x.fillRect(0,0,W,Hh);
   const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace;
-  mesh(new THREE.PlaneGeometry(16,20),new THREE.MeshBasicMaterial({map:t}),0,4.5,-5,scene,false).receiveShadow=false; }
+  mesh(new THREE.PlaneGeometry(16,20),new THREE.MeshBasicMaterial({map:t}),0,4.5,-5,scene,false).receiveShadow=false;
+  mesh(new THREE.BoxGeometry(16,1.5,.3),M.marble,0,-.63,-4.84,scene,false); mesh(new THREE.BoxGeometry(16,.05,.34),M.gold,0,.14,-4.82,scene,false); mesh(new THREE.BoxGeometry(16,.03,.32),M.gold,0,.04,-4.83,scene,false); } // zócalo de mármol con filete dorado
 const rays=[];
 { const cv=document.createElement('canvas'); cv.width=64; cv.height=4; const x=cv.getContext('2d'); const g=x.createLinearGradient(0,0,64,0);
   g.addColorStop(0,'rgba(255,255,255,0)'); g.addColorStop(.5,'rgba(255,255,255,1)'); g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=g; x.fillRect(0,0,64,4);

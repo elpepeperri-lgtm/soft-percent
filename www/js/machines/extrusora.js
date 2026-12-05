@@ -25,10 +25,18 @@ registerMachine({ name:'Extrusora', variants:true, cam:{up:1.05,dist:5.9},
     this.prof=MOLDP[S.mold%MOLDP.length]; const polar=profToPolar(this.prof,1,0); let rm=0; for(let i=0;i<this.prof.length;i+=2) rm=Math.max(rm,Math.hypot(this.prof[i],this.prof[i+1]));
     const W=Ro+.05,sh=new THREE.Shape(); sh.absarc(0,0,W,0,TAU,false);
     const hp=new THREE.Path(); for(let i=0;i<this.prof.length/2;i++){ const x=this.prof[2*i],y=this.prof[2*i+1]; if(i===0) hp.moveTo(x,y); else hp.lineTo(x,y); } hp.closePath(); sh.holes.push(hp);
-    const pl=mm(new THREE.ExtrudeGeometry(sh,{depth:.12,bevelEnabled:true,bevelThickness:.015,bevelSize:.015,bevelSegments:2,curveSegments:48}),M.gold,0,y0-.12,0); pl.rotation.x=-Math.PI/2;
+    const pl=mm(new THREE.ExtrudeGeometry(sh,{depth:.12,bevelEnabled:true,bevelThickness:.015,bevelSize:.015,bevelSegments:2,curveSegments:48}),M_CHROME,0,y0-.12,0); pl.rotation.x=-Math.PI/2; // disco de molde de acero pulido: se ve la forma
+    for(let k=0;k<36;k++){ const a=k/36*TAU,n=mm(new THREE.BoxGeometry(.028,.1,.03),M.goldDk,Math.cos(a)*(W+.012),y0-.06,Math.sin(a)*(W+.012)); n.rotation.y=-a; } // canto moleteado
+    const rimM=mm(new THREE.TorusGeometry(W+.004,.018,8,72),M.gold,0,y0+.005,0); rimM.rotation.x=Math.PI/2;
     const col=mm(new THREE.TorusGeometry(rm+.05,.035,12,48),M.goldDk,0,y0-.15,0); col.rotation.x=Math.PI/2; // collar de la boquilla
     mcol(cPlate(0,y0-.06,0,W,.06,W,[{x:0,z:0,prof:polar}],{tag:'mold',fr:1}));
     for(let k=0;k<4;k++){ const a=k/4*TAU+Math.PI/4; post(Math.cos(a)*(Ro-.02),Math.sin(a)*(Ro-.02),y0-.12,.055); }
+    // manivela lateral: engranaje, brazo y perilla; gira mientras baja el émbolo
+    const cr=this.crank=new THREE.Group(); MG.add(cr); cr.position.set(Ro+.06,mid+.1,0); const nm=o=>{ o.userData.noMerge=true; return o; };
+    const gear=nm(mm(new THREE.CylinderGeometry(.2,.2,.05,24),M.goldDk,.03,0,0,cr)); gear.rotation.z=Math.PI/2; for(let k=0;k<16;k++){ const a=k/16*TAU,tth=nm(mm(new THREE.BoxGeometry(.05,.05,.045),M.goldDk,.03,Math.cos(a)*.215,Math.sin(a)*.215,cr)); tth.rotation.x=a; }
+    nm(mm(new THREE.CylinderGeometry(.05,.05,.12,16),M.gold,.1,0,0,cr)).rotation.z=Math.PI/2; const arm=nm(mm(new THREE.BoxGeometry(.04,.38,.07),M.gold,.17,.16,0,cr)); arm.geometry.translate(0,0,0);
+    const kn=nm(mm(new THREE.CylinderGeometry(.045,.05,.18,16),M_WOOD||M.goldDk,.27,.32,0,cr)); kn.rotation.z=Math.PI/2; nm(mm(new THREE.SphereGeometry(.05,16,10),M.gold,.37,.32,0,cr));
+    mm(new THREE.CylinderGeometry(.06,.07,.08,16),M.gold,Ro+.02,mid+.1,0).rotation.z=Math.PI/2; // buje en el barril
     mkLid(this); this.hd=mkPlunger(2.98); this.hd.set(2.98,-1.95,1); this.nozzle=new V3(0,y0-.16,0); this.y0=y0; this.zone={x:0,y:2,z:0,hx:.7,hy:.9,hz:.7}; this.rope=null; this.push=0; },
   onTouch(type,dx,dy){ if(this.hd.st!=='down'||!(dy>0)) return this.hd.st==='down'; this.push=Math.min(.6,this.push+dy*.0045); return true; }, // deslizar hacia abajo empuja el émbolo
   update(h){ lidCycle(this,h,2.4); const hd=this.hd; hd.t+=h; let y=hd.y,z=hd.z;
@@ -50,6 +58,6 @@ registerMachine({ name:'Extrusora', variants:true, cam:{up:1.05,dist:5.9},
             if(tg.every(o=>o.state!=='free')){ AU.noise({type:'highpass',f0:2600,f1:700,dur:.28,gain:.14}); AU.thwip(0); H.medium(); if(this.rope) this.rope.pin=false; /* "pff" de aire y la cola se corta sola */ hd.st='up'; AU.hum(false); this.ot=0; } } } } }
     else if(hd.st==='up'){ y=Math.min(2.98,y+1.6*h); if(y>=2.98){hd.st='out';hd.t=0;} }
     else if(hd.st==='out'){ z=lerp(0,-1.95,easeIO(Math.min(1,hd.t/.45))); if(hd.t>=.45){hd.st='idle';hd.t=0;} }
-    hd.set(y,z,h); },
+    hd.set(y,z,h); this.crank.rotation.x=(hd.yTop-y)*7; },
   busy(){ return this.hd.st!=='idle'; },
   slow(b){ return this.hd.st==='down'&&this.tg&&this.tg[0]===b&&b.sc<.97&&b.sc>.82; } });

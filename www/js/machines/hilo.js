@@ -29,9 +29,13 @@ registerMachine({ name:'Hilo cortador',
             for(let i=0;i<b.n;i++){ const i3=3*i,dz=b.x[i3+2]-cz,ad=Math.abs(dz); if(ad<.12&&b.x[i3+1]>y-.04){ b.x[i3+2]+=(dz>=0?1:-1)*(.12-ad)*k; b.x[i3+1]-=(.12-ad)*k*.5; } }
             if(AU.thr('wire',140)){ AU.squelch(.18,s,b.m,screenPan(0,y,cz),1); H.light(); } b.wake();
             if(y<bt+.05){ if(s>.85){ for(let k2=0;k2<5;k2++) spawnDrop(rnd(-.4,.4)+b.c[0],y+.04,cz,0,0,0,rnd(.02,.035)*b.scale,b.mi,true,0,1,0,b); AU.bubble(0,.15); this.ws='up'; }
-              else { const hv=cutBody(b,{x:0,y:0,z:1},{x:0,y:y,z:cz},.45,.05); if(Array.isArray(hv)) for(const o of hv) o.done=true; AU.thwip(screenPan(b.c[0],y,cz)); H.medium(); this.ws='rest'; this.t=0; } } } }
-        if(y<=this.board+.03){ y=this.board+.03; this.ws='rest'; this.t=0; } } }
+              else { const hv=cutBody(b,{x:0,y:0,z:1},{x:0,y:y,z:cz},.45,.05); if(Array.isArray(hv)) for(const o of hv) o.done=true; AU.thwip(screenPan(b.c[0],y,cz)); H.medium(); this.twang(1); this.ws='rest'; this.t=0; } } } }
+        if(y<=this.board+.03){ y=this.board+.03; this.ws='rest'; this.t=0; this.twang(.6); } } }
     else if(this.ws==='rest'){ if(this.t>.4){ this.ws='up'; } }
     else if(this.ws==='up'){ y=Math.min(this.top,y+1.3*h); if(y>=this.top){ this.ws='idle'; this.wc.on=false; this.target=null; if(cur&&cur.state==='free'){ cur.toy=true; cur=null; next.t=.6; } } }
-    if(this.ws!=='down') this.bendW(h,0,this.bx); this.setW(y,h); },
+    if(this.ws!=='down') this.bendW(h,0,this.bx); this.vibW(h); this.setW(y,h); },
+  // el alambre queda vibrando como cuerda de guitarra (onda estacionaria que se apaga) con un "twang"
+  twang(k){ this.vib=Math.max(this.vib||0,k); this.vt=0; AU.tone({type:'sawtooth',f0:233,f1:229,dur:.8,gain:.045*k}); AU.tone({f0:466,f1:461,dur:1,gain:.04*k}); AU.tone({f0:699,f1:694,dur:.6,gain:.02*k}); H.light(); },
+  vibW(h){ if(!(this.vib>0)) return; this.vib*=Math.exp(-h*3.2); this.vt+=h; const a=this.wire.geometry.attributes.position,p=a.array,B=this.wb,amp=this.vib>.003?.032*this.vib*Math.sin(this.vt*88):0;
+    for(let i=0;i<p.length;i+=3){ const u=B[i+1]/1.3; p[i+2]=B[i+2]+amp*Math.cos(u*Math.PI/2); } a.needsUpdate=true; if(this.vib<=.003) this.vib=0; },
   slow(b){ return false; } });
