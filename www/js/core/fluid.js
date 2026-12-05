@@ -27,11 +27,11 @@ function fluidStep(dt){ if(!FL.n) return; const subs=2,h=dt/subs,X=FL.x,V=FL.v,P
     for(let i=0;i<n;i++){ if(!NB[i]) continue; const i3=3*i,k=FL.visc/NB[i]; V[i3]+=DV[i3]*k; V[i3+1]+=DV[i3+1]*k; V[i3+2]+=DV[i3+2]*k; } }
   for(let i=FL.n-1;i>=0;i--){ const i3=3*i; FL.t[i]+=dt; const sp=Math.abs(V[i3])+Math.abs(V[i3+1])+Math.abs(V[i3+2]); if(sp<.25) FL.rest[i]+=dt; else FL.rest[i]=Math.max(0,FL.rest[i]-dt);
     if(X[i3+1]<-2.2){ jarAdd(FL.mi,FL.pv[i]); if(AU.thr('fh',250)) holeSwirl(FL.mi,.6); flKill(i); continue; }
-    if(FL.rest[i]>.45){ const x=X[i3],z=X[i3+2],f=pudFloor(x,z); if(f!==null&&X[i3+1]-f<.16){ pudDeposit(x,z,FL.pv[i],FL.mi); flKill(i); continue; } // quieta en el piso → charco (100 % del volumen)
+    if(FL.rest[i]>.45){ const x=X[i3],z=X[i3+2],f=pudFloor(x,z); if(f!==null&&X[i3+1]-f<.25){ pudDeposit(x,z,FL.pv[i],FL.mi); flKill(i); continue; } // quieta en el piso → charco (100 % del volumen)
       if(FL.rest[i]>3){ V[i3]+=rnd(-.6,.6); V[i3+1]-=.3; V[i3+2]+=rnd(-.6,.6); FL.rest[i]=.5; } } } } // atascada arriba de algo: resbala → se vuelve charco
 function fluidRender(){ if(!FL.n){ if(FL.mc) FL.mc.visible=false; return; } const res=Q.mcRes||28;
   if(!FL.mc||FL.res!==res){ if(FL.mc){ scene.remove(FL.mc); FL.mc.geometry.dispose(); } FL.res=res; FL.mc=new MarchingCubes(res,bodyMat(FL.mi),false,false,40000); FL.mc.isolation=80; FL.mc.castShadow=true; FL.mc.receiveShadow=true; FL.mc.frustumCulled=false;
     FL.mc.position.set(FL.C.x,FL.C.y,FL.C.z); FL.mc.scale.setScalar(FL.C.s); scene.add(FL.mc); }
-  const mc=FL.mc,C=FL.C,k=1/(2*C.s),rn=.08*k,str=92*rn*rn,sub=12; mc.visible=true; mc.reset();
+  const mc=FL.mc,C=FL.C,k=1/(2*C.s),rn=.098*k,str=88*rn*rn,sub=14; mc.visible=true; mc.reset();
   for(let i=0;i<FL.n;i++){ const i3=3*i,u=(FL.x[i3]-C.x)*k+.5,v=(FL.x[i3+1]-C.y)*k+.5,w=(FL.x[i3+2]-C.z)*k+.5; if(u<.02||u>.98||v<.02||v>.98||w<.02||w>.98) continue; const f=FL.t[i]<.12?FL.t[i]/.12:1; mc.addBall(u,v,w,str*(.4+.6*f),sub); }
   mc.update(); }

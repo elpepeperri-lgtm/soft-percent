@@ -11,7 +11,7 @@ function spawn(release=false){ const k=S.shape,mi=S.mat,sc=sizeScale(); const mc
 function releaseCur(){ if(!cur||cur.state!=='hold') return; const sp=cur.spawnV||{}; cur.release(-1.1,sp.vz||0,sp.vx||0); REC.start(); AU.tone({f0:220,f1:160,dur:.12,gain:.08}); }
 function flowFrame(dt){
   if(cur&&cur.state==='free'){ cur.freeT+=dt; if(cur.speed()<.12) cur.lowT+=dt; else cur.lowT=0;
-    const pressing=machine.hd&&machine.hd.st!=='idle'&&machine.target===cur;
+    const pressing=machine.busy&&machine.busy()&&machine.target===cur;
     if(!pressing&&(cur.freeT>8||cur.lowT>1.6)){ cur.toy=true; cur=null; next.t=.35; } }
   if(!cur){ next.t-=dt; if(next.t<=0){ spawn(); } }
   else if(cur.state==='hold'){ cur.t+=dt; if(cur.t>=cur.holdT) releaseCur(); } }

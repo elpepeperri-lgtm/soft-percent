@@ -96,10 +96,10 @@ Ley de oro: nada deja de existir de un frame a otro. Todo sale por el agujero al
 - [x] Las tiras nunca se quedan al cambiar de máquina
 
 ## P4 — Prensa a nivel video viral
-- [ ] Sin bucle: sostiene 0,5 s al máximo, sube, el disco se despega con hilos y un expulsor lo manda al agujero
-- [ ] Fluido nace en el perímetro de contacto a la altura de la base y sale horizontal
-- [ ] MarchingCubes más liso y continuo
-- [ ] Estructura completa: columnas, travesaño, cilindro hidráulico, plato biselado con canal de goteo
+- [x] Sin bucle: sostiene 0,5 s al máximo, sube, el disco se despega con hilos y un expulsor lo manda al agujero
+- [x] Fluido nace en el perímetro de contacto a la altura de la base y sale horizontal
+- [x] MarchingCubes más liso y continuo
+- [x] Estructura completa: columnas, travesaño, cilindro hidráulico, plato biselado con canal de goteo
 
 ## P5 — Pulido visual por máquina
 - [ ] Rodillo: tabla de madera real, rodillo largo con mangos que giran, sin punta roja, harina

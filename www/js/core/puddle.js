@@ -3,7 +3,7 @@
    Lo que se queda quieto (gotas de fluido, gotitas, lo que se derrite) se deposita aquí con el 100 % de su volumen.
    El charco se desparrama según su viscosidad y se arrastra despacio hacia el aro (pendiente leve del plato), donde se
    escurre al agujero con remolino y llena el frasco. Nada se borra: sale por el aro. */
-const PUD=(()=>{ const N=72,c=.06,x0=-N*c/2,z0=-N*c/2;
+const PUD=(()=>{ const N=112,c=.064,x0=-N*c/2,z0=-N*c/2;
   return {N,c,x0,z0,H:new Float32Array(N*N),D:new Float32Array(N*N),B:new Float32Array(N*N),S:new Float32Array(N*N),vm:new Float32Array(8),tot:0,mi:0,
     i0:N,i1:-1,j0:N,j1:-1,mesh:null,geo:null,idx:null,dirty:false,drainAcc:new Float32Array(8),still:0}; })();
 // altura del piso donde puede apoyarse el charco (pedestal, tapa de la máquina o lo que la máquina diga); null = agujero abierto
@@ -20,7 +20,8 @@ function pudStep(dt){ const P=PUD; if(P.tot<=1e-7){ if(P.tot!==0){ P.tot=0; P.H.
   const N=P.N,c=P.c,H=P.H,D=P.D,B=P.B,m=MATS[P.mi]; P.still+=dt;
   const i0=Math.max(1,P.i0-1),i1=Math.min(N-2,P.i1+1),j0=Math.max(1,P.j0-1),j1=Math.min(N-2,P.j1+1);
   const film=lerp(.006,.03,m.visc||.3), mob=lerp(.9,.18,m.visc||.3), creep=lerp(.24,.09,m.visc||.3)*dt/c*(1+(P.boost||0)*6); let drained=0;
-  for(let j=j0;j<=j1;j++) for(let i=i0;i<=i1;i++){ const k=j*N+i,f=pudFloor(P.x0+(i+.5)*c,P.z0+(j+.5)*c); B[k]=f===null?-.2:f; }
+  // piso de cada celda (y un anillo más): el borde de la grilla y el labio del pedestal son paredes, nada se sale
+  for(let j=j0-1;j<=j1+1;j++) for(let i=i0-1;i<=i1+1;i++){ const k=j*N+i,x=P.x0+(i+.5)*c,z=P.z0+(j+.5)*c; if(i<1||j<1||i>N-2||j>N-2||x*x+z*z>(PED_R-.07)**2){ B[k]=99; continue; } const f=pudFloor(x,z); B[k]=f===null?-.2:f; }
   D.fill(0,j0*N,(j1+1)*N);
   for(let j=j0;j<=j1;j++) for(let i=i0;i<=i1;i++){ const k=j*N+i,h=H[k]; if(h<=0) continue; const mov=Math.max(0,h-film); if(mov<=0) continue; const s=B[k]+h;
     // se desparrama hacia los vecinos más bajos
@@ -29,7 +30,7 @@ function pudStep(dt){ const P=PUD; if(P.tot<=1e-7){ if(P.tot!==0){ P.tot=0; P.H.
     // se arrastra despacio hacia el aro
     const x=P.x0+(i+.5)*c,z=P.z0+(j+.5)*c,dx=x-HOLE.x,dz=z-HOLE.z,r=Math.hypot(dx,dz)||1,rr=HOLE.r+.17,sg=r>rr?-1:1,ux=dx/r*sg,uz=dz/r*sg;
     const a=mov*Math.min(.45,creep*Math.min(1,Math.abs(r-rr)*4+.15)); const ax=a*Math.abs(ux)/(Math.abs(ux)+Math.abs(uz)),az=a-ax;
-    D[k]-=a; D[k+(ux>0?1:-1)]+=ax; D[k+(uz>0?N:-N)]+=az; }
+    const kx=k+(ux>0?1:-1),kz=k+(uz>0?N:-N); if(B[kx]<50&&B[kz]<50){ D[k]-=a; D[kx]+=ax; D[kz]+=az; } }
   let ni0=N,ni1=-1,nj0=N,nj1=-1,tot=0;
   for(let j=j0;j<=j1;j++) for(let i=i0;i<=i1;i++){ const k=j*N+i; let h=H[k]+D[k]; if(h<1e-6){ H[k]=0; continue; }
     const z_=pudDrainZone(P.x0+(i+.5)*c,P.z0+(j+.5)*c); if(z_){ const t=Math.min(h,(z_===2?h*6:.012+h*1.4)*dt); h-=t; drained+=t; }
