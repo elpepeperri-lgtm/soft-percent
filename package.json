@@ -1,0 +1,17 @@
+{
+  "name": "soft-percent",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SOFT% - juguete 3D de fisicas suaves",
+  "scripts": {
+    "sync": "npx cap sync ios",
+    "serve": "npx http-server www -p 8090 -c-1"
+  },
+  "dependencies": {
+    "@capacitor/cli": "^9.1.0",
+    "@capacitor/core": "^9.1.0",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/ios": "^9.1.0",
+    "three": "^0.187.0"
+  }
+}

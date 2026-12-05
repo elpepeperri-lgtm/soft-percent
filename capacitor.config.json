@@ -1,0 +1,12 @@
+{
+  "appId": "com.soft.percent",
+  "appName": "SOFT%",
+  "webDir": "www",
+  "backgroundColor": "#dcd9d5",
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false,
+    "backgroundColor": "#dcd9d5",
+    "preferredContentMode": "mobile"
+  }
+}

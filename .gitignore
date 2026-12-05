@@ -1,0 +1,9 @@
+node_modules/
+ios/App/Pods/
+ios/App/build/
+DerivedData/
+build/
+*.ipa
+.DS_Store
+xcuserdata/
+.claude/
