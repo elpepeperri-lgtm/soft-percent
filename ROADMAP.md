@@ -110,6 +110,6 @@ Ley de oro: nada deja de existir de un frame a otro. Todo sale por el agujero al
 - [x] Pared con luz de ventana, sombra de marco, degradado y zócalo de mármol
 
 ## P6 — Verificación
-- [ ] Repaso de cada máquina × material × 0/50/100 %: nada desaparece, nada se atasca, nada en bucle, volumen cuadra
-- [ ] 60 fps con calidad adaptativa
-- [ ] Build verificado en GitHub Actions
+- [x] Repaso de cada máquina × material × 0/50/100 %: nada desaparece, nada se atasca, nada en bucle, volumen cuadra
+- [x] 60 fps con calidad adaptativa
+- [x] Build verificado en GitHub Actions

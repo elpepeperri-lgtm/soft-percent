@@ -43,14 +43,14 @@ function swPush(x,z,rad,out){ const r=Math.hypot(x,z); if(r<HOLE.r-.04||r>PED_R+
 const _sw=[0,0];
 function sweepItems(dt){ let n=0; const P=_sw,ih=1/Math.max(dt,1e-3);
   for(const b of bodies){ if(b.state!=='free'&&b.state!=='melt') continue; if(b.c[1]>.9) continue; const rad=(b.radMax||.3)*.8;
-    if(swPush(b.c[0],b.c[2],rad,P)){ const dx=P[0]-b.c[0],dz=P[1]-b.c[2]; for(let i=0;i<b.n;i++){ b.x[3*i]+=dx; b.x[3*i+2]+=dz; b.v[3*i]=dx*ih*.6; b.v[3*i+2]=dz*ih*.6; } b.c[0]+=dx; b.c[2]+=dz; b.wake(); n+=3; } }
-  for(const d of DEB){ if(d.dead||d.y>.7) continue; if(swPush(d.x,d.z,d.r||.05,P)){ d.vx=(P[0]-d.x)*ih*.5; d.vz=(P[1]-d.z)*ih*.5; d.x=P[0]; d.z=P[1]; d.sleep=false; n++; } }
-  for(const d of DROPS){ if(d.dead||d.y>.6) continue; if(swPush(d.x,d.z,d.r,P)){ d.x=P[0]; d.z=P[1]; d.st=0; d.vx=d.vz=0; n++; } }
-  for(const f of FLATS){ if(f.held||f.y>.6) continue; if(swPush(f.x,f.z,.3,P)){ f.vx=(P[0]-f.x)*ih*.5; f.vz=(P[1]-f.z)*ih*.5; f.x=P[0]; f.z=P[1]; f.sleep=false; n+=2; } }
+    if(swPush(b.c[0],b.c[2],rad,P)){ const dx=P[0]-b.c[0],dz=P[1]-b.c[2]; for(let i=0;i<b.n;i++){ b.x[3*i]+=dx; b.x[3*i+2]+=dz; b.v[3*i]=dx*ih*.6; b.v[3*i+2]=dz*ih*.6; } b.c[0]+=dx; b.c[2]+=dz; if(Math.hypot(P[0],P[1])<HOLE.r+.5) for(let i=0;i<b.n;i++) b.v[3*i+1]=Math.max(b.v[3*i+1],1.3); b.wake(); n+=3; } } // salta el aro del agujero
+  for(const d of DEB){ if(d.dead||d.y>.7) continue; if(swPush(d.x,d.z,d.r||.05,P)){ d.vx=(P[0]-d.x)*ih*.5; d.vz=(P[1]-d.z)*ih*.5; d.x=P[0]; d.z=P[1]; d.sleep=false; if(Math.hypot(P[0],P[1])<HOLE.r+.42&&d.y<.3) d.vy=Math.max(d.vy,1.5); n++; } }
+  for(const d of DROPS){ if(d.dead||d.y>.6) continue; if(swPush(d.x,d.z,d.r,P)){ d.x=P[0]; d.z=P[1]; d.st=0; d.vx=d.vz=0; if(Math.hypot(P[0],P[1])<HOLE.r+.42) d.vy=1.4; n++; } }
+  for(const f of FLATS){ if(f.held||f.y>.6) continue; if(swPush(f.x,f.z,.3,P)){ f.vx=(P[0]-f.x)*ih*.5; f.vz=(P[1]-f.z)*ih*.5; f.x=P[0]; f.z=P[1]; f.sleep=false; if(Math.hypot(P[0],P[1])<HOLE.r+.55&&f.y<.3) f.vy=Math.max(f.vy,1.5); n+=2; } }
   for(const rp of ROPES){ for(let j=0;j<rp.N;j++){ const j3=3*j; if(rp.x[j3+1]>.6) continue; if(swPush(rp.x[j3],rp.x[j3+2],.04,P)){ const dx=P[0]-rp.x[j3],dz=P[1]-rp.x[j3+2]; rp.x[j3]+=dx; rp.x[j3+2]+=dz; rp.o[j3]+=dx*.7; rp.o[j3+2]+=dz*.7; rp.still=0; n+=.2; } } }
-  const X=FL.x,V=FL.v; for(let i=0;i<FL.n;i++){ const i3=3*i; if(X[i3+1]>.6) continue; if(swPush(X[i3],X[i3+2],.05,P)){ V[i3]=(P[0]-X[i3])*ih*.5; V[i3+2]=(P[1]-X[i3+2])*ih*.5; X[i3]=P[0]; X[i3+2]=P[1]; FL.rest[i]=0; n+=.3; } }
+  const X=FL.x,V=FL.v; for(let i=0;i<FL.n;i++){ const i3=3*i; if(X[i3+1]>.6) continue; if(swPush(X[i3],X[i3+2],.05,P)){ if(Math.hypot(P[0],P[1])<HOLE.r+.42&&X[i3+1]<.3) V[i3+1]=Math.max(V[i3+1],1.4); V[i3]=(P[0]-X[i3])*ih*.5; V[i3+2]=(P[1]-X[i3+2])*ih*.5; X[i3]=P[0]; X[i3+2]=P[1]; FL.rest[i]=0; n+=.3; } }
   // lo que quedó trabado sobre la boca del agujero se va al centro y cae
-  for(const d of DEB){ if(d.dead||d.y<-.6||d.y>.7) continue; const r=Math.hypot(d.x-HOLE.x,d.z-HOLE.z); if(r<HOLE.r+.05){ d.sleep=false; d.vx-=(d.x-HOLE.x)*dt*6; d.vz-=(d.z-HOLE.z)*dt*6; d.vy=Math.min(d.vy,-1.2); } }
+  for(const d of DEB){ if(d.dead||d.y<-.6||d.y>.7) continue; const r=Math.hypot(d.x-HOLE.x,d.z-HOLE.z); if(r<HOLE.r+.3){ d.sleep=false; d.vx-=(d.x-HOLE.x)*dt*6; d.vz-=(d.z-HOLE.z)*dt*6; if(r<HOLE.r+.02) d.vy=Math.min(d.vy,-1.2); } }
   for(const b of bodies){ if(b.state!=='free'||b.c[1]<-.6||b.c[1]>.9) continue; const r=Math.hypot(b.c[0]-HOLE.x,b.c[2]-HOLE.z); if(r<HOLE.r+.05){ b.wake(); for(let i=0;i<b.n;i++){ b.v[3*i]-=(b.c[0]-HOLE.x)*dt*4; b.v[3*i+1]=Math.min(b.v[3*i+1],-1); b.v[3*i+2]-=(b.c[2]-HOLE.z)*dt*4; } } }
   for(let o=0;o<2;o++) for(const r of [1.1,1.9,2.7]){ const a=SWEEP.th+o*Math.PI+swPhi(r); eraseSplat(Math.cos(a)*r,Math.sin(a)*r,.4); } // la goma también limpia las manchas
   return n; }
