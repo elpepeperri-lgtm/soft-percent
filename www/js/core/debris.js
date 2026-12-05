@@ -47,7 +47,7 @@ function debrisStep(dt){ const subs=2,h=dt/subs,g=9.8;
             else AU.bell(rnd(2400,5600)/Math.sqrt(d.r*10),0,clamp(-vn/9,.01,.08),pan,rnd(.2,.6),1); }
           if(d.kind!=='shard'&&-vn>.5) d.sqv-=Math.min(-vn,5)*(d.kind==='blob'?1.6:.8); }
         if(d.t>.6&&Math.abs(d.vx)+Math.abs(d.vy)+Math.abs(d.vz)<.12&&PO.ny>.6){ d.sleep=true; d.vx=d.vy=d.vz=0; } }
-      if(d.y<-2.6) d.dead=true; }
+      if(d.y<-2.2){ d.dead=true; jarAdd(d.mi,d.vol||0); if(AU.thr('dh',200)) holeSwirl(d.mi,.5); } }
     for(let i=0;i<DEB.length;i++){ const a=DEB[i]; if(a.kind==='shard'||a.dead) continue;
       for(let j=i+1;j<DEB.length;j++){ const b=DEB[j]; if(b.kind==='shard'||b.dead) continue; const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,R=a.r+b.r,d2=dx*dx+dy*dy+dz*dz; if(d2>=R*R||d2<1e-9) continue;
         const d=Math.sqrt(d2),k=(R-d)/d*.5; a.x-=dx*k;a.y-=dy*k;a.z-=dz*k; b.x+=dx*k;b.y+=dy*k;b.z+=dz*k; a.sleep=b.sleep=false; } } }
@@ -82,7 +82,7 @@ function dropsStep(dt){ const g=9.8;
       if(tl>.15){ const sp=.45*tl*(MATS[d.mi].visc>.6?.35:1); d.x+=tx/tl*sp*dt; d.y+=ty/tl*sp*dt; d.z+=tz/tl*sp*dt; const dist=sdfNear(d.x,d.y,d.z,d.r*3);
         if(dist>d.r*2.2){ d.st=0; d.vx=tx*.3;d.vy=ty*.3;d.vz=tz*.3; } else { d.x-=PO.nx*(dist-d.r*.45); d.y-=PO.ny*(dist-d.r*.45); d.z-=PO.nz*(dist-d.r*.45); d.nx=PO.nx;d.ny=PO.ny;d.nz=PO.nz; } }
       else d.st=2; }
-    if(d.y<-2.5) d.dead=true; }
+    if(d.y<-2.2){ d.dead=true; jarAdd(d.mi,d.vol||0); } }
   let j=0; for(let i=0;i<DROPS.length;i++){ const d=DROPS[i]; if(d.dead) DRPOOL.push(d); else DROPS[j++]=d; } DROPS.length=j;
   dropIM.count=DROPS.length; for(let i=0;i<DROPS.length;i++){ const d=DROPS[i],sh=d.t>8?Math.max(.01,9-d.t):1; _v.set(d.x,d.y,d.z); const fl=d.st>0?.55:1; _s.set(d.r*sh,d.r*sh*(d.st>0&&d.ny>.6?fl:1),d.r*sh); _q.identity(); _m4.compose(_v,_q,_s); dropIM.setMatrixAt(i,_m4); dropIM.setColorAt(i,_c.set(d.col)); dropGeo.attributes.iMetal.array[i]=MATS[d.mi].metal?1:0; }
   imUpd(dropIM); }

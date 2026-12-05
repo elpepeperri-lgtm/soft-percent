@@ -67,7 +67,7 @@ class Rope{ constructor(){ this.max=60; this.CAP=5; this.N=0; this.x=new Float32
     const tmp=ROPE_TMP,rr=this.rad*this.ps*.8,cf=this.cf; for(let i=(this.pin?1:0);i<N;i++){ const i3=3*i; tmp.x=x[i3];tmp.y=x[i3+1];tmp.z=x[i3+2];
       if(pushOut(tmp,rr)){ x[i3]=tmp.x;x[i3+1]=tmp.y;x[i3+2]=tmp.z; o[i3]=lerp(o[i3],x[i3],.35); o[i3+2]=lerp(o[i3+2],x[i3+2],.35); cf[i]=Math.min(1,cf[i]+.2); } else cf[i]*=.97; }
     if(!this.pin&&mv<N*.0004) this.still+=h; else this.still=0;
-    let below=0; for(let i=0;i<N;i++) if(x[3*i+1]<-1.2) below++; if(N>4&&below>N*.8&&!this.pin) this.dead=true; }
+    let below=0; for(let i=0;i<N;i++) if(x[3*i+1]<-1.2) below++; if(N>4&&below>N*.8&&!this.pin){ this.dead=true; jarAdd(this.mi,this.vol||0); this.vol=0; holeSwirl(this.mi,.7); } }
   ring(r,cx,cy,cz,fi,sc,i){ const P=this.P,pos=this.geo.attributes.position.array,F=this.F,f=9*fi,px=F[f+3],py=F[f+4],pz=F[f+5],bx=F[f+6],by=F[f+7],bz=F[f+8];
     const id=this.nid[i],tw=this.twist?id*.42:0,ct=Math.cos(tw),st=Math.sin(tw),fl=this.flat*this.cf[i],ro=this.rough,ps=this.ps*sc;
     for(let j=0;j<P;j++){ const u0=this.prof[2*j]*ps,v0=this.prof[2*j+1]*ps; let k=1; if(ro) k+=ro*(hash2(id,j)-.5)+ro*.6*(hash2(id,(j>>2)+90)-.5);

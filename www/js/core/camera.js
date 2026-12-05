@@ -3,7 +3,7 @@
 const SLOW={on:false,t:0,b:null}; let ts=1,zoomK=0;
 const ZEN={on:false,enter(){ this.on=true; $('hud').classList.add('off'); toast('Toca con 3 dedos para salir'); closePopups(); for(const b of [...bodies]) if(b.state==='hold') b.dispose(); cur=null; next.t=.5; },
   exit(){ this.on=false; $('hud').classList.remove('off'); toast('Zen terminado'); }};
-const camBase=new V3(0,4.6,11.3),lookBase=new V3(0,2.15,0),_cp=new V3(),_cl=new V3(),_zp=new V3(),_zl=new V3(),ZC_DEF={up:1.35,dist:6.2};
+const camBase=new V3(0,4.0,12.6),lookBase=new V3(0,1.45,0),_cp=new V3(),_cl=new V3(),_zp=new V3(),_zl=new V3(),ZC_DEF={up:1.35,dist:6.2};
 let clock=0;
 function updateCamera(dtR){ clock+=dtR; const t=clock; const fov=innerWidth/innerHeight>.62?46:54; if(camera.fov!==fov){ camera.fov=fov; camera.updateProjectionMatrix(); }
   _cp.copy(camBase).add(_v.set(Math.sin(t*.07)*.3,Math.sin(t*.05)*.13,Math.cos(t*.06)*.26)); _cl.copy(lookBase).add(_v.set(Math.sin(t*.09)*.07,Math.sin(t*.06)*.05,0));

@@ -97,3 +97,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;heigh
 .vol input{flex:1}
 .sheet:not(.open){pointer-events:none}
 #toast{top:auto;bottom:calc(var(--sb) + 200px)}
+
+/* el % va dentro del slider: no tapa la máquina ni la ventana del frasco */
+#bottom{padding-top:6px}
+#slider #title{position:absolute;left:6px;right:6px;top:10px;height:40px;display:flex;align-items:center;justify-content:center;gap:.28em;font-size:17px;letter-spacing:.08em;color:#4a3412;text-shadow:0 1px 0 rgba(255,255,255,.75);pointer-events:none;z-index:1}

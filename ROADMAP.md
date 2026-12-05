@@ -70,3 +70,46 @@ Para retomar: "continúa con el ROADMAP" → seguir desde la primera casilla sin
 - [ ] Grabar clip 9:16 (ocultar si no hay soporte)
 - [ ] Ícono y splash finales
 - [ ] Build verificado en GitHub Actions
+
+---
+
+# Plan ASMR premium — "La materia nunca desaparece"
+Ley de oro: nada deja de existir de un frame a otro. Todo sale por el agujero al frasco por un camino visible. Contabilidad de volumen en el overlay de debug (escena + frasco + drenado = creado).
+
+## P1 — Frasco de colección
+- [x] Ventana de vidrio curvo al frente del pedestal con nicho y marco dorado
+- [x] Frasco con capas por material en UN mesh (shader con uniforms: altura, color, tipo), bordes ondulados, burbujas y grano
+- [x] Remolino + "glup" grave + háptica al entrar algo al agujero; chorro desde el ducto y asentamiento de la capa
+- [x] Válvula dorada al llenarse: girarla con el dedo drena en espiral con borboteo
+- [x] Guardado en localStorage; contabilidad de volumen en el overlay de debug
+- [x] El "% SOFT" pasa dentro del slider (no tapa la máquina ni la ventana)
+
+## P2 — Arreglar cada desaparición
+- [ ] Extrusora: sin dispose; el resto sale como cola con taper, "pff" y corte solo
+- [ ] Fluido: sin muerte por tiempo; al quedarse quieto deposita 100 % en un charco heightfield que fluye al aro y entra al frasco
+- [ ] Rodillo: transferencia progresiva del cuerpo a la lámina en 2-3 pasadas
+- [ ] Galletas a la fila del borde con espátula; recortes → bola de masa que rueda al agujero
+
+## P3 — Estados, barrido y ascensor
+- [ ] Máquinas con estados explícitos IDLE → RECIBIENDO → PROCESANDO → EXPULSANDO → LIMPIO; nunca reprocesa
+- [ ] Brazo limpiador que barre todo al agujero; la máquina baja como ascensor y sube la nueva
+- [ ] Las tiras nunca se quedan al cambiar de máquina
+
+## P4 — Prensa a nivel video viral
+- [ ] Sin bucle: sostiene 0,5 s al máximo, sube, el disco se despega con hilos y un expulsor lo manda al agujero
+- [ ] Fluido nace en el perímetro de contacto a la altura de la base y sale horizontal
+- [ ] MarchingCubes más liso y continuo
+- [ ] Estructura completa: columnas, travesaño, cilindro hidráulico, plato biselado con canal de goteo
+
+## P5 — Pulido visual por máquina
+- [ ] Rodillo: tabla de madera real, rodillo largo con mangos que giran, sin punta roja, harina
+- [ ] Extrusora: disco de molde visible, manivela lateral, tiras con volumen que se enrollan
+- [ ] Cubos: alambres finos tensos, cubos redondeados que salen pegados y se separan
+- [ ] Hilo: vibración + "twang" tras cortar
+- [ ] Tubo sin pieza negra (borde de oro biselado)
+- [ ] Pared con luz de ventana, sombra de marco, degradado y zócalo de mármol
+
+## P6 — Verificación
+- [ ] Repaso de cada máquina × material × 0/50/100 %: nada desaparece, nada se atasca, nada en bucle, volumen cuadra
+- [ ] 60 fps con calidad adaptativa
+- [ ] Build verificado en GitHub Actions

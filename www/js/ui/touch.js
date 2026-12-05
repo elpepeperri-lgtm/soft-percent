@@ -45,6 +45,7 @@ canvas.addEventListener('pointerdown',e=>{ AU.init(); closePopups(); if(REPLAY.o
     if(TCH.body&&(TCH.mode==='grab'||TCH.mode==='drag'||TCH.mode==='press')&&h&&h.b===TCH.body){ TCH.mode='pinch'; const b=TCH.body; const w1=new V3(),w2=new V3(); worldOnPlane(pts[0].x,pts[0].y,w1); worldOnPlane(pts[1].x,pts[1].y,w2);
       TCH.pinch={axis:w2.clone().sub(w1).normalize(),mid:w1.clone().add(w2).multiplyScalar(.5),hd:Math.max(.15,w1.distanceTo(w2)*.5),d0:w1.distanceTo(w2)}; H.medium(); AU.squelch(.3,b.P.s,b.m,0,3); }
     else { endGesture(); TCH.mode='wipe'; AU.ragStart(); } return; }
+  if(valveHit(pt.x,pt.y)){ TCH.mode='valve'; H.light(); return; } // girar la válvula del frasco
   const h=pickNear(pt.x,pt.y); if(h) startGrab(h,pt); else { TCH.mode='swipe'; TCH.cutDone=new Set(); TCH.machUsed=false; } });
 canvas.addEventListener('pointermove',e=>{ const pt=TCH.ptrs.get(e.pointerId); if(!pt) return; const now=performance.now(),px=pt.x,py=pt.y,dt=Math.max(1,now-pt.hist[pt.hist.length-1][2]);
   pt.x=e.clientX; pt.y=e.clientY; pt.hist.push([pt.x,pt.y,now]); while(pt.hist.length>2&&now-pt.hist[0][2]>90) pt.hist.shift();
@@ -54,6 +55,7 @@ canvas.addEventListener('pointermove',e=>{ const pt=TCH.ptrs.get(e.pointerId); i
     if(q!==TCH.lastStretch){ TCH.lastStretch=q; H.sel(); if(AU.thr('cr',45)) AU.creak(clamp(st/2,0,1),screenPan(TCH.target.x,TCH.target.y,TCH.target.z)); if(Math.random()<.4) AU.squelch(.15,TCH.body.P.s,TCH.body.m,0,2); } }
   else if(TCH.mode==='pinch'&&TCH.pinch&&TCH.ptrs.size>=2){ let k=0; for(const q of TCH.ptrs.values()){ PTS[k++]=q; if(k>1) break; } const w1=_w1,w2=_w2; worldOnPlane(PTS[0].x,PTS[0].y,w1); worldOnPlane(PTS[1].x,PTS[1].y,w2); const P=TCH.pinch;
     P.axis.copy(w2).sub(w1).normalize(); P.mid.copy(w1).add(w2).multiplyScalar(.5); const nh=Math.max(.05,w1.distanceTo(w2)*.5); if(Math.abs(nh-P.hd)>.03&&AU.thr('pin',60)){ H.sel(); AU.squelch(.2,TCH.body.P.s,TCH.body.m,0,2); } P.hd=nh; }
+  else if(TCH.mode==='valve'){ valveTurn(pt.x,pt.y); }
   else if(TCH.mode==='wipe'){ cleanAt(pt.x,pt.y); AU.ragSet(sp*.6); if(AU.thr('wh',90)) H.light(); }
   else if(TCH.mode==='swipe'&&machine.onTouch&&machine.onTouch('move',pt.x-px,pt.y-py)){ TCH.machUsed=true; } // la máquina usa el gesto (p. ej. empujar el émbolo)
   else if(TCH.mode==='swipe'&&sp>1.3){ for(const b of bodies){ if((b.state!=='free'&&b.state!=='hold')||TCH.cutDone.has(b)) continue; _v.set(b.c[0],b.c[1],b.c[2]).project(camera);

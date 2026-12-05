@@ -2,7 +2,8 @@
 /* ====================== pedestal, aro, tubo ====================== */
 const PED_R=3.4, HOLE={x:0,z:0,r:.62};
 const PED=new THREE.Group(); scene.add(PED);
-mesh(new THREE.CylinderGeometry(PED_R,PED_R,9,128,1,true),M.marble,0,-4.5,0,PED);
+{ const w=.27; mesh(new THREE.CylinderGeometry(PED_R,PED_R,9,128,1,true,w,TAU-2*w),M.marble,0,-4.5,0,PED); // hueco al frente para la ventana del frasco
+  mesh(new THREE.CylinderGeometry(PED_R,PED_R,7.58,12,1,true,-w,2*w),M.marble,0,-1.42-3.79,0,PED); mesh(new THREE.CylinderGeometry(PED_R,PED_R,.17,12,1,true,-w,2*w),M.marble,0,-.085,0,PED); }
 mesh(new THREE.RingGeometry(HOLE.r,PED_R,128,6),M.marbleTop,0,0,0,PED).rotation.x=-Math.PI/2;
 for(const [y,h] of [[-.07,.14],[-2.4,.26]]) mesh(new THREE.CylinderGeometry(PED_R+.03,PED_R+.03,h,128,1,true),M.gold,0,y,0,PED);
 mesh(new THREE.TorusGeometry(PED_R,.05,12,160),M.gold,0,0,0,PED).rotation.x=Math.PI/2;

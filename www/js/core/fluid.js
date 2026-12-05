@@ -2,11 +2,12 @@
 /* ====================== fluido (prensa): PBF ligero con 400 partículas + hash espacial, superficie con MarchingCubes ======================
    Cada partícula es un poquito del volumen que la prensa exprimió. Se separan si se acercan demasiado, se atraen un poco (cohesión),
    comparten velocidad (viscosidad XSPH) y chocan con todo. Al quedarse quietas se vuelven charco y desaparecen. */
-const FL={max:400,n:0,x:new Float32Array(1200),v:new Float32Array(1200),p:new Float32Array(1200),dv:new Float32Array(1200),nb:new Float32Array(400),t:new Float32Array(400),rest:new Float32Array(400),
+const FL={max:400,n:0,x:new Float32Array(1200),v:new Float32Array(1200),p:new Float32Array(1200),dv:new Float32Array(1200),nb:new Float32Array(400),t:new Float32Array(400),rest:new Float32Array(400),pv:new Float32Array(400),
   mi:0,mc:null,res:0,r:.05,d0:.095,visc:.3,coh:.35,hash:new Int32Array(4096),nxt:new Int32Array(400),C:{x:0,y:.55,z:0,s:1.3},tmp:{x:0,y:0,z:0}};
 function flMat(mi){ FL.mi=mi; const m=MATS[mi]; FL.visc=clamp(.15+(m.visc||.3)*.6,.15,.75); FL.coh=.3+(m.sticky||0)*.3; if(FL.mc) FL.mc.material=bodyMat(mi); }
-function flEmit(x,y,z,vx,vy,vz,mi){ if(FL.n>=FL.max) return false; if(FL.n===0||mi!==FL.mi) flMat(mi); const i=FL.n++,i3=3*i; FL.x[i3]=x;FL.x[i3+1]=y;FL.x[i3+2]=z; FL.v[i3]=vx;FL.v[i3+1]=vy;FL.v[i3+2]=vz; FL.t[i]=0; FL.rest[i]=0; return true; }
-function flKill(i){ const j=--FL.n; if(i!==j){ for(let c=0;c<3;c++){ FL.x[3*i+c]=FL.x[3*j+c]; FL.v[3*i+c]=FL.v[3*j+c]; } FL.t[i]=FL.t[j]; FL.rest[i]=FL.rest[j]; } }
+function flEmit(x,y,z,vx,vy,vz,mi,vol=0){ if(FL.n>=FL.max) return false; if(FL.n===0||mi!==FL.mi) flMat(mi); const i=FL.n++,i3=3*i; FL.x[i3]=x;FL.x[i3+1]=y;FL.x[i3+2]=z; FL.v[i3]=vx;FL.v[i3+1]=vy;FL.v[i3+2]=vz; FL.t[i]=0; FL.rest[i]=0; FL.pv[i]=vol; return true; }
+function flKill(i){ const j=--FL.n; if(i!==j){ for(let c=0;c<3;c++){ FL.x[3*i+c]=FL.x[3*j+c]; FL.v[3*i+c]=FL.v[3*j+c]; } FL.t[i]=FL.t[j]; FL.rest[i]=FL.rest[j]; FL.pv[i]=FL.pv[j]; } }
+function flVol(){ let v=0; for(let i=0;i<FL.n;i++) v+=FL.pv[i]; return v; }
 function flClear(){ FL.n=0; if(FL.mc) FL.mc.visible=false; }
 const flH=(ix,iy,iz)=>((ix*73856093)^(iy*19349663)^(iz*83492791))&4095;
 function flHash(P){ const H=FL.hash,N=FL.nxt,cs=FL.d0*1.5; H.fill(-1); for(let i=0;i<FL.n;i++){ const h=flH(Math.floor(P[3*i]/cs),Math.floor(P[3*i+1]/cs),Math.floor(P[3*i+2]/cs)); N[i]=H[h]; H[h]=i; } }
@@ -25,7 +26,7 @@ function fluidStep(dt){ if(!FL.n) return; const subs=2,h=dt/subs,X=FL.x,V=FL.v,P
         for(let c=0;c<3;c++){ const dvc=V[j3+c]-V[i3+c]; DV[i3+c]+=dvc; DV[j3+c]-=dvc; } NB[i]++; NB[j]++; } } }
     for(let i=0;i<n;i++){ if(!NB[i]) continue; const i3=3*i,k=FL.visc/NB[i]; V[i3]+=DV[i3]*k; V[i3+1]+=DV[i3+1]*k; V[i3+2]+=DV[i3+2]*k; } }
   for(let i=FL.n-1;i>=0;i--){ const i3=3*i; FL.t[i]+=dt; const sp=Math.abs(V[i3])+Math.abs(V[i3+1])+Math.abs(V[i3+2]); if(sp<.25) FL.rest[i]+=dt; else FL.rest[i]=Math.max(0,FL.rest[i]-dt);
-    if(X[i3+1]<-2.5||FL.t[i]>16){ flKill(i); continue; }
+    if(X[i3+1]<-2.2){ jarAdd(FL.mi,FL.pv[i]); if(AU.thr('fh',250)) holeSwirl(FL.mi,.6); flKill(i); continue; }
     if(FL.rest[i]>2.2+(i%7)*.25){ if(X[i3+1]>-.05&&X[i3+1]<.4&&Math.random()<.35){ const m=MATS[FL.mi]; paintSplat(X[i3],X[i3+2],rnd(.12,.2),m.splat); } flKill(i); } } } // quieta → se vuelve charco
 function fluidRender(){ if(!FL.n){ if(FL.mc) FL.mc.visible=false; return; } const res=Q.mcRes||28;
   if(!FL.mc||FL.res!==res){ if(FL.mc){ scene.remove(FL.mc); FL.mc.geometry.dispose(); } FL.res=res; FL.mc=new MarchingCubes(res,bodyMat(FL.mi),false,false,40000); FL.mc.isolation=80; FL.mc.castShadow=true; FL.mc.receiveShadow=true; FL.mc.frustumCulled=false;
