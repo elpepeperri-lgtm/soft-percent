@@ -18,12 +18,12 @@ registerMachine({ name:'Prensa hidráulica',
     this.zone={x:0,y:.7,z:0,hx:1.1,hy:.9,hz:1.1}; this.lx=0; },
   // lo que ya no cabe sale por el borde del cuerpo, hacia afuera
   squeeze(b,h){ const s=b.P.s; if(b.P.rigid||b.m.glass||s<.3||b.sc<=.42||FL.n>FL.max-12) return; const rate=lerp(.25,.9,s); const sc0=b.sc; b.sc=Math.max(.42,b.sc-rate*h*.5); const dV=b.V0*(sc0**3-b.sc**3);
-    this.acc=(this.acc||0)+dV; const vp=b.V0/280; let rm=0; for(let i=0;i<b.n;i++){ const r=Math.hypot(b.x[3*i]-b.c[0],b.x[3*i+2]-b.c[2]); if(r>rm) rm=r; }
+    this.acc=(this.acc||0)+dV; this.accMi=b.mi; const vp=b.V0/280; let rm=0; for(let i=0;i<b.n;i++){ const r=Math.hypot(b.x[3*i]-b.c[0],b.x[3*i+2]-b.c[2]); if(r>rm) rm=r; }
     let tries=0; while(this.acc>vp&&tries++<40){ const i=(Math.random()*b.n)|0,dx=b.x[3*i]-b.c[0],dz=b.x[3*i+2]-b.c[2],r=Math.hypot(dx,dz); if(r<rm*.8) continue; const ux=dx/(r||1),uz=dz/(r||1),sp=rnd(.25,.8)*lerp(.7,1.25,s);
       if(!flEmit(b.x[3*i]+ux*.06,Math.max(.12,Math.min(b.x[3*i+1],this.hd.y-this.hd.hy-.05)),b.x[3*i+2]+uz*.06,ux*sp,rnd(-.1,.15),uz*sp,b.mi,vp)) break; this.acc-=vp; }
     if(AU.thr('sq',90)){ AU.squelch(.5,s,b.m,0,3); H.light(); } },
   update(h){ const hd=this.hd; hd.t+=h; let y=hd.y,z=hd.z; let pT=0;
-    if(hd.st==='idle'){ let b=null; for(const o of bodies) if(o.state==='free'&&Math.hypot(o.c[0],o.c[2])<.95&&o.c[1]<1.3&&o.speed()<.5){ b=o; break; } if(b){ this.settle=(this.settle||0)+h; if(this.settle>.35){ hd.st='in';hd.t=0;this.target=b;this.settle=0; } } else this.settle=0; }
+    if(hd.st==='idle'){ let b=null; for(const o of bodies) if(o.state==='free'&&!o.done&&Math.hypot(o.c[0],o.c[2])<.95&&o.c[1]<1.3&&o.speed()<.5){ b=o; break; } if(b){ this.settle=(this.settle||0)+h; if(this.settle>.35){ hd.st='in';hd.t=0;this.target=b;this.settle=0; } } else this.settle=0; }
     else if(hd.st==='in'){ z=lerp(-1.95,0,easeIO(Math.min(1,hd.t/.5))); if(hd.t>=.5){hd.st='down';hd.t=0;AU.hum(true);} }
     else if(hd.st==='down'){ y=Math.max(.09+.13+hd.hy,y-.55*h); const b=this.target; if(b&&b.state==='free'&&b.P&&b.P.rigid&&b.headT){ shatter(b); this.pv+=9; H.heavy&&H.heavy(); }
       if(b&&b.state==='free'&&b.headT){ pT=b.P.rigid?1:lerp(.95,.35,b.P.s); this.squeeze(b,h); if(AU.thr('press',220)){ H.medium(); AU.squelch(.45,b.P?b.P.s:.5,b.m,0,3); AU.creak(.6,0); } }
@@ -37,4 +37,5 @@ registerMachine({ name:'Prensa hidráulica',
     hd.set(y,z,h); this.lid.cx=this.lx; this.lid.upd(); this.lidM.position.x=this.lx; },
   busy(){ return this.hd.st!=='idle'; },
   vol(){ return this.acc||0; },
+  expel(){ if(this.acc>0){ pudDeposit(.95,0,this.acc,this.accMi||0); this.acc=0; } if(this.target) this.target.done=true; },
   slow(b){ return this.hd.st==='down'&&b===this.target&&b.headT; } });

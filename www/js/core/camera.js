@@ -1,7 +1,7 @@
 'use strict';
 /* ====================== cámara, cámara lenta, zen ====================== */
 const SLOW={on:false,t:0,b:null}; let ts=1,zoomK=0;
-const ZEN={on:false,enter(){ this.on=true; $('hud').classList.add('off'); toast('Toca con 3 dedos para salir'); closePopups(); for(const b of [...bodies]) if(b.state==='hold') b.dispose(); cur=null; next.t=.5; },
+const ZEN={on:false,enter(){ this.on=true; $('hud').classList.add('off'); toast('Toca con 3 dedos para salir'); closePopups(); for(const b of [...bodies]) if(b.state==='hold') retractHold(b); cur=null; next.t=.5; },
   exit(){ this.on=false; $('hud').classList.remove('off'); toast('Zen terminado'); }};
 const camBase=new V3(0,4.0,12.6),lookBase=new V3(0,1.45,0),_cp=new V3(),_cl=new V3(),_zp=new V3(),_zl=new V3(),ZC_DEF={up:1.35,dist:6.2};
 let clock=0;

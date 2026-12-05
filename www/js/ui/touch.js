@@ -31,11 +31,13 @@ function endGesture(){ if(TCH.mode==='wipe') AU.ragStop(); if(TCH.mode==='press'
 function velOf(pt){ const h=pt.hist; if(h.length<2) return [0,0]; const a=h[0],b=h[h.length-1],dt=Math.max(16,b[2]-a[2]); return [(b[0]-a[0])/dt*1000,(b[1]-a[1])/dt*1000]; }
 function cleanAt(x,y){ setRay(x,y); const t=-ray.ray.origin.y/ray.ray.direction.y; if(t>0){ const gx=ray.ray.origin.x+ray.ray.direction.x*t,gz=ray.ray.origin.z+ray.ray.direction.z*t; eraseSplat(gx,gz,.55); }
   const near=(px,py,pz,r=60)=>{ _v.set(px,py,pz).project(camera); return Math.hypot((_v.x+1)/2*innerWidth-x,(1-_v.y)/2*innerHeight-y)<r; };
-  let n=0; for(const d of DEB) if(!d.dead&&near(d.x,d.y,d.z)){ d.dead=true; n++; } for(const d of DROPS) if(!d.dead&&near(d.x,d.y,d.z)){ d.dead=true; n++; }
-  compactDebris();
-  for(let i=ROPES.length-1;i>=0;i--){ const r=ROPES[i]; if(r.pin) continue; for(let j=0;j<r.N;j+=4) if(near(r.x[3*j],r.x[3*j+1],r.x[3*j+2],70)){ r.dispose(); n+=3; break; } }
+  // el dedo empuja las cosas hacia el agujero (nada se borra; solo las manchas)
+  const toH=(px,pz,k)=>{ const dx=HOLE.x-px,dz=HOLE.z-pz,l=Math.hypot(dx,dz)||1; return [dx/l*k,dz/l*k]; };
+  let n=0; for(const d of DEB) if(!d.dead&&near(d.x,d.y,d.z)){ const u=toH(d.x,d.z,2.4); d.vx=u[0]; d.vz=u[1]; d.vy=Math.max(d.vy,.4); d.sleep=false; n++; }
+  for(const d of DROPS) if(!d.dead&&near(d.x,d.y,d.z)){ const u=toH(d.x,d.z,2); d.st=0; d.vx=u[0]; d.vz=u[1]; d.vy=.5; n++; }
+  for(let i=ROPES.length-1;i>=0;i--){ const r=ROPES[i]; if(r.pin) continue; for(let j=0;j<r.N;j+=4) if(near(r.x[3*j],r.x[3*j+1],r.x[3*j+2],70)){ const u=toH(r.x[3*j],r.x[3*j+2],.035); for(let q=0;q<r.N;q++){ r.o[3*q]-=u[0]; r.o[3*q+2]-=u[1]; } r.still=0; n+=3; break; } }
   for(let i=0;i<STR.length;i++){ const s=STR[i]; if(!s.dead&&near(s.ax,s.ay,s.az,70)){ s.b.strands--; s.dead=true; } }
-  for(const b of bodies) if(b.toy&&b.state==='free'&&near(b.c[0],b.c[1],b.c[2],80)){ b.state='dying'; n+=4; }
+  for(const b of bodies) if(b.toy&&b.state==='free'&&near(b.c[0],b.c[1],b.c[2],80)){ const u=toH(b.c[0],b.c[2],2.2); b.wake(); for(let i=0;i<b.n;i++){ b.v[3*i]+=u[0]; b.v[3*i+2]+=u[1]; } n+=4; }
   if(n&&AU.thr('cl',60)){ H.light(); sparks(0,0,0,0); } }
 canvas.addEventListener('pointerdown',e=>{ AU.init(); closePopups(); if(REPLAY.on){ REPLAY.stop(); return; } if(!started) return;
   try{canvas.setPointerCapture(e.pointerId);}catch(_){} const now=performance.now(); const pt={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t0:now,hist:[[e.clientX,e.clientY,now]]}; TCH.ptrs.set(e.pointerId,pt);
@@ -70,7 +72,7 @@ function ptrUp(e){ const pt=TCH.ptrs.get(e.pointerId); if(!pt) return; TCH.ptrs.
   else if(TCH.mode==='press'&&TCH.body){ AU.squelch(.4,TCH.body.P.s,TCH.body.m,0,4); H.light(); }
   else if(TCH.mode==='swipe'&&TCH.ptrs.size===0&&!TCH.cutDone.size&&!TCH.machUsed){ const dx=pt.x-pt.x0,dy=pt.y-pt.y0,dt=now-pt.t0;
     if(Math.hypot(dx,dy)<10&&dt<300) dropNow(); // tocar la escena vacía suelta
-    else if(Math.abs(dx)>70&&Math.abs(dx)>2*Math.abs(dy)&&dt<600){ setMachine(S.machine+(dx<0?1:-1)); AU.swish(dx<0?.5:-.5); H.medium(); toast(machine.name); } } // deslizar a los lados cambia de máquina
+    else if(Math.abs(dx)>70&&Math.abs(dx)>2*Math.abs(dy)&&dt<600){ setMachine(S.machine+(dx<0?1:-1)); AU.swish(dx<0?.5:-.5); H.medium(); toast(MACH[S.machine].name); } } // deslizar a los lados cambia de máquina
   if(TCH.ptrs.size===0||TCH.mode==='pinch'||TCH.mode==='wipe') endGesture(); }
 canvas.addEventListener('pointerup',ptrUp); canvas.addEventListener('pointercancel',ptrUp);
 function touchFrame(dt){ if(TCH.mode==='grab'&&TCH.body&&performance.now()-TCH.t0>280){ TCH.mode='press'; TCH.pressDepth=0; camera.getWorldDirection(_d); TCH.pressDir.set(_d.x,_d.y-1.4,_d.z).normalize(); H.medium(); AU.squelch(.35,TCH.body.P.s,TCH.body.m,0,3); }

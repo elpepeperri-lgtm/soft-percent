@@ -30,6 +30,7 @@ addEventListener('resize',onResize);
 const DBG={on:false,t:0,taps:0,tt:0};
 function dbgFrame(dt){ if(!DBG.on) return; DBG.t+=dt; if(DBG.t<.5) return; DBG.t=0; const inf=renderer.info.render; let act=0,zz=0; for(const b of bodies){ if(b.asleep) zz++; else if(b.state!=='gone') act++; }
   $('dbg').textContent=`${Q.fps.toFixed(0)} fps · ${Q.ms.toFixed(1)} ms (cpu ${Q.cpuMs.toFixed(1)})\ndraw calls ${inf.calls} · tris ${(inf.triangles/1000).toFixed(0)}k\ncuerpos ${act} activos · ${zz} dormidos\nescombros ${DEB.length} · gotas ${DROPS.length} · chispas ${SP.n}\ncalidad ${Q.level}/${Q.max} · res ${curPR()} · bloom ${bloom.enabled?'sí':'no'}\nvoces ${AU.voices}
-${volLine()}`; }
+${volLine()}
+máquina ${machPhase()}`; }
 function volLine(){ const sv=sceneVol(),jv=jarTotal(),f=v=>v.toFixed(3); const d=VOL.made-(sv+jv+VOL.drained); return `vol escena ${f(sv)} + frasco ${f(jv)} + drenado ${f(VOL.drained)} = ${f(sv+jv+VOL.drained)}
 creado ${f(VOL.made)} · Δ ${f(-d)}${Math.abs(d)>.01?'  ⚠ se perdió materia':''}`; }

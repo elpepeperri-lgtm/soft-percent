@@ -7,7 +7,7 @@ const PUD=(()=>{ const N=72,c=.06,x0=-N*c/2,z0=-N*c/2;
   return {N,c,x0,z0,H:new Float32Array(N*N),D:new Float32Array(N*N),B:new Float32Array(N*N),S:new Float32Array(N*N),vm:new Float32Array(8),tot:0,mi:0,
     i0:N,i1:-1,j0:N,j1:-1,mesh:null,geo:null,idx:null,dirty:false,drainAcc:new Float32Array(8),still:0}; })();
 // altura del piso donde puede apoyarse el charco (pedestal, tapa de la máquina o lo que la máquina diga); null = agujero abierto
-function pudFloor(x,z){ const m=machine; let y=0; if(m&&m.floorAt){ const f=m.floorAt(x,z); if(f!==undefined) return f; }
+function pudFloor(x,z){ const m=MACH_DOWN?null:machine; let y=0; if(m&&m.floorAt){ const f=m.floorAt(x,z); if(f!==undefined) return f; }
   if(m&&m.lid){ const lx=m.lid.cx||0; if(Math.hypot(x-lx,z)<.82) return .09; }
   if(Math.hypot(x-HOLE.x,z-HOLE.z)<HOLE.r) return null; return y; }
 // el aro: zona donde el charco se escurre al agujero (canal alrededor del hueco)
@@ -19,7 +19,7 @@ function pudDeposit(x,z,v,mi){ if(!(v>0)) return; const P=PUD,N=P.N,c=P.c; let i
 function pudStep(dt){ const P=PUD; if(P.tot<=1e-7){ if(P.tot!==0){ P.tot=0; P.H.fill(0); P.vm.fill(0); P.i1=-1; } if(P.mesh) P.mesh.visible=false; return; }
   const N=P.N,c=P.c,H=P.H,D=P.D,B=P.B,m=MATS[P.mi]; P.still+=dt;
   const i0=Math.max(1,P.i0-1),i1=Math.min(N-2,P.i1+1),j0=Math.max(1,P.j0-1),j1=Math.min(N-2,P.j1+1);
-  const film=lerp(.006,.03,m.visc||.3), mob=lerp(.9,.18,m.visc||.3), creep=lerp(.24,.09,m.visc||.3)*dt/c; let drained=0;
+  const film=lerp(.006,.03,m.visc||.3), mob=lerp(.9,.18,m.visc||.3), creep=lerp(.24,.09,m.visc||.3)*dt/c*(1+(P.boost||0)*6); let drained=0;
   for(let j=j0;j<=j1;j++) for(let i=i0;i<=i1;i++){ const k=j*N+i,f=pudFloor(P.x0+(i+.5)*c,P.z0+(j+.5)*c); B[k]=f===null?-.2:f; }
   D.fill(0,j0*N,(j1+1)*N);
   for(let j=j0;j<=j1;j++) for(let i=i0;i<=i1;i++){ const k=j*N+i,h=H[k]; if(h<=0) continue; const mov=Math.max(0,h-film); if(mov<=0) continue; const s=B[k]+h;

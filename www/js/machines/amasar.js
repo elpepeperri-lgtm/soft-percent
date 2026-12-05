@@ -43,6 +43,13 @@ registerMachine({ name:'Rodillo de amasar',
   reset(){ this.rs='idle'; this.t=0; this.target=null; this.setP(-2.25,this.R,1); this.clearSheet(); },
   clearSheet(){ this.T.fill(0); this.sheet.visible=false; this.sg.setDrawRange(0,0); this.son=false; this.fade=0; this.cutter.visible=false; if(this.cookie){ this.cookie.geometry.dispose(); MG.remove(this.cookie); this.cookie=null; } },
   busy(){ return this.rs!=='idle'; },
+  // al irse la máquina: la lámina se arruga en una bola (volumen exacto) y la galleta que llevaba la espátula queda suelta
+  expel(){ const V=this.sheetVol()+(this.spill||0)*this.dx*this.dz,T=this.T,NX=this.NX;
+    if(this.ball&&this.ball.state==='free'){ this.ball.sc=Math.cbrt((bodyVol(this.ball)+V)/this.ball.V0); }
+    else if(V>1e-4){ let sx=0,sz=0,w=0; for(let k=0;k<T.length;k++) if(T[k]>0){ sx+=(k%NX)*T[k]; sz+=Math.floor(k/NX)*T[k]; w+=T[k]; }
+      const x=this.x0+sx/w*this.dx,z=this.z0+sz/w*this.dz,b=new Soft(1,this.mi,Math.cbrt(V/.5236),{x,y:this.board+.32,z},{soft:this.s}); b.state='free'; b.toy=true; b.done=true; b.scrap=true; bodies.push(b); b.sc=Math.cbrt(V/b.V0); }
+    T.fill(0); this.spill=0; this.ball=null; this.dirty=true; this.sheet.visible=false; this.son=false;
+    if(this.cookie){ const ck=this.cookie; ck.getWorldPosition(_v); addFlat(ck,this.mi,this.ckVol||0,_v.x,_v.y,_v.z,this.ckTh||.05); this.cookie=null; } },
   floorAt(x,z){ if(Math.abs(x)<1.3&&Math.abs(z)<1.1) return this.board; },
   sheetVol(){ let V=0; const T=this.T; for(let k=0;k<T.length;k++) V+=T[k]; return V*this.dx*this.dz; },
   vol(){ return this.T?this.sheetVol()+(this.spill||0)*this.dx*this.dz+(this.cookie?this.ckVol||0:0):0; },

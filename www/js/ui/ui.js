@@ -31,7 +31,7 @@ function stepUI(dt){ dt=Math.min(dt,1/30); sl.v+=(S.soft-sl.v)*(1-Math.exp(-dt*2
 function dropNow(){ if(!started) return; if(cur&&cur.state==='hold') releaseCur(); else spawn(true); }
 $('bDrop').addEventListener('click',dropNow);
 $('bAuto').addEventListener('click',()=>{ S.auto=!S.auto; $('bAuto').classList.toggle('on',S.auto); save(); toast(S.auto?'∞ Caída automática':'Caída manual: SOLTAR'); if(cur&&cur.state==='hold') cur.holdT=S.auto?cur.t+.6:1e9; });
-function setMold(i){ S.mold=i; clearMachine(); disposeMachine(MACH[S.machine]); setMachine(S.machine); }
+function setMold(i){ S.mold=i; if(SWEEP.on) return; clearMachine(); disposeMachine(MACH[S.machine]); setMachine(S.machine,true); }
 $('mVar').addEventListener('click',()=>setMold((S.mold+1)%MOLDS.length));
 // hojas (una abierta a la vez; el velo de fondo las cierra)
 const SHEETS=['matSheet','machSheet','menu','labSheet'];
@@ -46,7 +46,7 @@ $('menuBtn').addEventListener('click',e=>{ e.stopPropagation(); openSheet('menu'
 function card(html,fn){ const b=document.createElement('button'); b.className='card sq'; b.innerHTML=html; b.addEventListener('click',()=>{ fn(); H.medium(); AU.tick(true); }); squish(b); return b; }
 function pic(src,sw){ return src?`<img src="${src}" alt="">`:`<i class="ico" style="background:radial-gradient(circle at 35% 30%,#fff,${sw||'#ddd'} 55%)"></i>`; }
 function selCards(box,i){ [...$(box).children].forEach((c,k)=>c.classList.toggle('sel',k===i)); }
-function newPick(){ updLabels(); save(); if(cur&&cur.state==='hold'){ cur.dispose(); next.t=.15; } }
+function newPick(){ updLabels(); save(); if(cur&&cur.state==='hold'){ retractHold(cur); next.t=.15; } }
 function fillMat(){ const mc=$('matCards'),sc=$('shpCards');
   if(!mc.children.length||(PREV.ready&&!mc.dataset.p)){ buildPreviews(); mc.dataset.p=PREV.ready?1:''; mc.innerHTML=''; sc.innerHTML='';
     MATS.forEach((m,i)=>mc.appendChild(card(pic(PREV.mat[i],m.sw)+`<span>${m.short}</span>`,()=>{ S.mat=i; selCards('matCards',i); newPick(); })));
@@ -66,7 +66,7 @@ $('mZen').addEventListener('click',()=>{ closePopups(); ZEN.enter(); });
 $('mRep').addEventListener('click',()=>{ closePopups(); REPLAY.start(); });
 $('mRec').addEventListener('click',()=>{ closePopups(); CLIP.on?CLIP.stop():CLIP.start(); });
 $('recDot').addEventListener('click',()=>CLIP.stop());
-$('mClean').addEventListener('click',()=>{ closePopups(); WET.clearAll=true; clearDebris(); clearDrops(); flClear(); while(ROPES.length) ROPES[0].dispose(); clearStrands(); wakeAll(); for(const b of bodies) if(b.toy) b.state='dying'; AU.ragStart(); AU.ragSet(.8); setTimeout(()=>AU.ragStop(),350); toast('Limpio ✦'); });
+$('mClean').addEventListener('click',()=>{ closePopups(); WET.clearAll=true; clearStrands(); wakeAll(); if(!SWEEP.on) sweepStart(); toast('Limpiando ✦'); }); // el brazo barre todo al agujero
 const TILT={on:false,x:0,z:0};
 if(typeof DeviceOrientationEvent==='undefined') $('mTilt').classList.add('hide');
 $('mTilt').addEventListener('click',async()=>{ closePopups(); if(TILT.on){ TILT.on=false; wakeAll(); $('mTilt').classList.remove('on'); toast('Gravedad normal'); return; }
@@ -87,4 +87,4 @@ $('bLab').addEventListener('click',()=>{ refreshLab(); openSheet('labSheet'); })
 $('labClose').addEventListener('click',closePopups);
 $('surprise').addEventListener('click',()=>{ for(const k of ['elast','stick','visc','weight','size']) S[k]=Math.round(rnd(5,95)); setSoft([0,10,25,40,50,60,75,90,100][Math.floor(Math.random()*9)],true);
   S.mat=Math.floor(Math.random()*MATS.length); S.shape=Math.floor(Math.random()*SHAPES.length); refreshLab(); updLabels(); save(); H.burst(4,40); AU.tinkle(6,0,.7); kick($('surprise'),.4,-.5);
-  if(cur&&cur.state==='hold'){ cur.dispose(); next.t=.1; } toast('✦ '+MATS[S.mat].name+' · '+SHAPES[S.shape]); });
+  if(cur&&cur.state==='hold'){ retractHold(cur); next.t=.1; } toast('✦ '+MATS[S.mat].name+' · '+SHAPES[S.shape]); });

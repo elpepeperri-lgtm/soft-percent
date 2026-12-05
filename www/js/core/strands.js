@@ -86,4 +86,4 @@ class Rope{ constructor(){ this.max=60; this.CAP=5; this.N=0; this.x=new Float32
     this.geo.attributes.position.needsUpdate=true; this.geo.setDrawRange(0,(r-1)*this.P*6); this.geo.computeVertexNormals(); }
   dispose(){ this.used=false; this.pin=false; this.N=0; this.mesh.visible=false; this.drawn=false; const i=ROPES.indexOf(this); if(i>=0) ROPES.splice(i,1); } }
 const ROPE_TMP={x:0,y:0,z:0}, RPOOL=[new Rope(),new Rope(),new Rope()];
-function getRope(mi,mold){ let r=RPOOL.find(r=>!r.used); if(!r){ r=ROPES.find(r=>!r.pin)||ROPES[0]; r.dispose(); } ROPES.push(r); return r.reset(mi,mold); }
+function getRope(mi,mold){ let r=RPOOL.find(r=>!r.used); if(!r){ r=ROPES.find(r=>!r.pin)||ROPES[0]; ropeToBlobs(r); } /* la tira más vieja se rompe en bolitas (no se esfuma) */ ROPES.push(r); return r.reset(mi,mold); }

@@ -68,8 +68,10 @@ const SLOTS=[];
 function mkSlot(){ const N3=MAXN*3; return {x:new Float32Array(N3),p:new Float32Array(N3),v:new Float32Array(N3),gr:new Float32Array(N3),q:new Float32Array(N3),rn:new Float32Array(N3),dent:new Float32Array(MAXN),contact:new Uint8Array(MAXN),
   cn:new Float32Array(N3),ca:new Float32Array(N3),sm:new Float32Array(N3),smc:new Float32Array(MAXN),el0:new Float32Array(MAXE),el:new Float32Array(MAXE),aqi:new Float64Array(9),cutn:new Float32Array(N3),cutw:new Float32Array(MAXN),cand:new Array(48).fill(null),view:new View(),busy:false}; }
 function getSlot(){ for(const s of SLOTS) if(!s.busy) return s;
-  let victim=bodies.find(b=>b.state==='dying'||b.state==='melt')||bodies.find(b=>b.state==='free'&&b!==cur&&TCH.body!==b)||bodies[0];
-  victim.dispose(); return getSlot(); }
+  sweepReq('slots'); const mv=bodies.find(b=>b.state==='melt'); // sin espacio: lo que se derrite termina de volverse charco; si no, el más viejo se parte en bolitas
+  if(mv){ pudDeposit(mv.c[0],mv.c[2],bodyVol(mv),mv.mi); mv.dispose(); return getSlot(); }
+  const fv=bodies.find(b=>b.state==='free'&&b!==cur&&TCH.body!==b); if(fv){ bodyToBlobs(fv); return getSlot(); }
+  const hv=bodies[0]; if(hv.state==='hold') VOL.made-=bodyVol(hv); else bodyToBlobs(hv); if(hv.state!=='gone') hv.dispose(); return getSlot(); }
 
 class Soft{
   constructor(k,mi,scale,pos,o={}){
@@ -231,5 +233,5 @@ class Soft{
 }
 for(let i=0;i<6;i++) SLOTS.push(mkSlot());
 // máximo 3 objetos activos: el más viejo se derrite y se escurre por el agujero
-function enforceLimit(){ let act=0; for(const b of bodies) if(b.state==='free'||b.state==='hold') act++;
+function enforceLimit(){ let act=0; for(const b of bodies) if(b.state==='free'||(b.state==='hold'&&b.retract==null)) act++;
   for(let i=0;i<bodies.length&&act>3;i++){ const b=bodies[i]; if(b.state==='free'&&b!==cur&&TCH.body!==b){ b.melt(); act--; } } }

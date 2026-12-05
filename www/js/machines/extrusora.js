@@ -32,7 +32,7 @@ registerMachine({ name:'Extrusora', variants:true, cam:{up:1.05,dist:5.9},
     mkLid(this); this.hd=mkPlunger(2.98); this.hd.set(2.98,-1.95,1); this.nozzle=new V3(0,y0-.16,0); this.y0=y0; this.zone={x:0,y:2,z:0,hx:.7,hy:.9,hz:.7}; this.rope=null; this.push=0; },
   onTouch(type,dx,dy){ if(this.hd.st!=='down'||!(dy>0)) return this.hd.st==='down'; this.push=Math.min(.6,this.push+dy*.0045); return true; }, // deslizar hacia abajo empuja el émbolo
   update(h){ lidCycle(this,h,2.4); const hd=this.hd; hd.t+=h; let y=hd.y,z=hd.z;
-    if(hd.st==='idle'){ let b=null; for(const o of bodies) if(o.state==='free'&&Math.hypot(o.c[0],o.c[2])<.6&&o.c[1]<2.9&&o.speed()<.7&&(!b||o.c[1]<b.c[1])) b=o;
+    if(hd.st==='idle'){ let b=null; for(const o of bodies) if(o.state==='free'&&!o.done&&Math.hypot(o.c[0],o.c[2])<.6&&o.c[1]<2.9&&o.speed()<.7&&(!b||o.c[1]<b.c[1])) b=o;
       if(b){ this.settle=(this.settle||0)+h; if(this.settle>.3){ hd.st='in';hd.t=0;this.settle=0; } } else this.settle=0; }
     else if(hd.st==='in'){ z=lerp(-1.95,0,easeIO(Math.min(1,hd.t/.45))); if(hd.t>=.45){ hd.st='down';hd.t=0;AU.hum(true); this.push=0; this.tg=bodies.filter(o=>o.state==='free'&&Math.hypot(o.c[0],o.c[2])<.66&&o.c[1]<3.1); this.vt0=this.tg.reduce((a,o)=>a+bodyVol(o),0)||1; // todo lo que quedó dentro del barril
         if(!EXT_HINT){ EXT_HINT=true; toast('Desliza hacia abajo para empujar'); } } }

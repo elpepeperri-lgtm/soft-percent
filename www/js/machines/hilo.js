@@ -14,12 +14,12 @@ registerMachine({ name:'Hilo cortador',
   bendW(h,tgt,xc){ this.bend+=(tgt-this.bend)*Math.min(1,h*(tgt?10:22)); this.bx=xc; if(Math.abs(this.bend)<1e-4&&!this.bent) return; this.bent=Math.abs(this.bend)>=1e-4; // el alambre se curva dentro del objeto
     const a=this.wire.geometry.attributes.position,p=a.array,B=this.wb; for(let i=0;i<p.length;i+=3){ const wx=-B[i+1],u=(wx-xc)/1.25; p[i]=B[i]+this.bend*Math.max(0,1-u*u); } a.needsUpdate=true; },
   onTouch(type,dx,dy){ if(this.ws==='down'){ if(dy>0) this.push=Math.min(.5,this.push+dy*.004); return true; }
-    if(this.ws==='idle'&&dy>3){ for(const o of bodies) if(o.state==='free'&&o.c[1]<this.board+1.2&&Math.abs(o.c[0])<1&&Math.abs(o.c[2])<.6&&o.speed()<.8){ this.ws='down'; this.t=0; this.target=o; this.wc.on=true; this.push=0; AU.tone({type:'triangle',f0:520,f1:380,dur:.12,gain:.08}); return true; } } return false; }, // deslizar hacia abajo: el dedo baja el alambre (y vuelve a cortar los trozos)
+    if(this.ws==='idle'&&dy>3){ for(const o of bodies) if(o.state==='free'&&!o.done&&o.c[1]<this.board+1.2&&Math.abs(o.c[0])<1&&Math.abs(o.c[2])<.6&&o.speed()<.8){ this.ws='down'; this.t=0; this.target=o; this.wc.on=true; this.push=0; AU.tone({type:'triangle',f0:520,f1:380,dur:.12,gain:.08}); return true; } } return false; }, // deslizar hacia abajo: el dedo baja el alambre (y vuelve a cortar los trozos)
   setW(y,h){ this.wc.vy=(y-this.wy)/h; this.wy=y; this.wc.cy=y; this.wc.upd(); this.wg.position.y=y; },
   reset(){ this.ws='idle'; this.t=0; this.target=null; this.wc.on=false; this.setW(this.top,1); },
   busy(){ return this.ws!=='idle'; },
   update(h){ this.t+=h; let y=this.wy; const b=this.target;
-    if(this.ws==='idle'){ const c=cur&&cur.state==='free'?cur:null; if(c&&c.c[1]<this.board+1.2&&Math.abs(c.c[0])<1&&Math.abs(c.c[2])<.6&&c.speed()<.4){ this.settle=(this.settle||0)+h; if(this.settle>.35){ this.ws='down'; this.t=0; this.target=c; this.settle=0; this.wc.on=true; AU.tone({type:'triangle',f0:520,f1:380,dur:.12,gain:.08}); } } else this.settle=0; }
+    if(this.ws==='idle'){ const c=cur&&cur.state==='free'&&!cur.done?cur:null; if(c&&c.c[1]<this.board+1.2&&Math.abs(c.c[0])<1&&Math.abs(c.c[2])<.6&&c.speed()<.4){ this.settle=(this.settle||0)+h; if(this.settle>.35){ this.ws='down'; this.t=0; this.target=c; this.settle=0; this.wc.on=true; AU.tone({type:'triangle',f0:520,f1:380,dur:.12,gain:.08}); } } else this.settle=0; }
     else if(this.ws==='down'){
       if(!b||b.state!=='free'){ this.ws='up'; }
       else { let top=-1e9,bt=1e9; for(let i=0;i<b.n;i++){ const py=b.x[3*i+1]; if(py>top) top=py; if(py<bt) bt=py; } const s=b.P.s;
@@ -29,7 +29,7 @@ registerMachine({ name:'Hilo cortador',
             for(let i=0;i<b.n;i++){ const i3=3*i,dz=b.x[i3+2]-cz,ad=Math.abs(dz); if(ad<.12&&b.x[i3+1]>y-.04){ b.x[i3+2]+=(dz>=0?1:-1)*(.12-ad)*k; b.x[i3+1]-=(.12-ad)*k*.5; } }
             if(AU.thr('wire',140)){ AU.squelch(.18,s,b.m,screenPan(0,y,cz),1); H.light(); } b.wake();
             if(y<bt+.05){ if(s>.85){ for(let k2=0;k2<5;k2++) spawnDrop(rnd(-.4,.4)+b.c[0],y+.04,cz,0,0,0,rnd(.02,.035)*b.scale,b.mi,true,0,1,0,b); AU.bubble(0,.15); this.ws='up'; }
-              else { cutBody(b,{x:0,y:0,z:1},{x:0,y:y,z:cz},.45,.05); AU.thwip(screenPan(b.c[0],y,cz)); H.medium(); this.ws='rest'; this.t=0; } } } }
+              else { const hv=cutBody(b,{x:0,y:0,z:1},{x:0,y:y,z:cz},.45,.05); if(Array.isArray(hv)) for(const o of hv) o.done=true; AU.thwip(screenPan(b.c[0],y,cz)); H.medium(); this.ws='rest'; this.t=0; } } } }
         if(y<=this.board+.03){ y=this.board+.03; this.ws='rest'; this.t=0; } } }
     else if(this.ws==='rest'){ if(this.t>.4){ this.ws='up'; } }
     else if(this.ws==='up'){ y=Math.min(this.top,y+1.3*h); if(y>=this.top){ this.ws='idle'; this.wc.on=false; this.target=null; if(cur&&cur.state==='free'){ cur.toy=true; cur=null; next.t=.6; } } }

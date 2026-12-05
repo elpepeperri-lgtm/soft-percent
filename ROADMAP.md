@@ -91,9 +91,9 @@ Ley de oro: nada deja de existir de un frame a otro. Todo sale por el agujero al
 - [x] Galletas a la fila del borde con espátula; recortes → bola de masa que rueda al agujero
 
 ## P3 — Estados, barrido y ascensor
-- [ ] Máquinas con estados explícitos IDLE → RECIBIENDO → PROCESANDO → EXPULSANDO → LIMPIO; nunca reprocesa
-- [ ] Brazo limpiador que barre todo al agujero; la máquina baja como ascensor y sube la nueva
-- [ ] Las tiras nunca se quedan al cambiar de máquina
+- [x] Máquinas con estados explícitos IDLE → RECIBIENDO → PROCESANDO → EXPULSANDO → LIMPIO; nunca reprocesa
+- [x] Brazo limpiador que barre todo al agujero; la máquina baja como ascensor y sube la nueva
+- [x] Las tiras nunca se quedan al cambiar de máquina
 
 ## P4 — Prensa a nivel video viral
 - [ ] Sin bucle: sostiene 0,5 s al máximo, sube, el disco se despega con hilos y un expulsor lo manda al agujero

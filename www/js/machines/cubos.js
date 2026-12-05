@@ -14,12 +14,12 @@ registerMachine({ name:'Cortador de cubos',
     this.thr=new Float32Array(36).map(()=>this.cs*rnd(.95,1.3)); this.jit=new Float32Array(72).map(()=>rnd(-1,1));
     this.len=new Float32Array(36); this.act=new Uint8Array(36); this.zone={x:0,y:y+.45,z:0,hx:1.1,hy:.8,hz:1.1}; },
   update(h){ lidCycle(this,h,2.2); const hd=this.hd; hd.t+=h; let y=hd.y,z=hd.z; const bot=this.y+.05+hd.hy;
-    if(hd.st==='idle'){ let b=null; for(const o of bodies) if(o.state==='free'&&Math.abs(o.c[0])<.95&&Math.abs(o.c[2])<.95&&o.c[1]>this.y&&o.c[1]<this.y+1.1&&(!b||o.c[1]<b.c[1])) b=o;
+    if(hd.st==='idle'){ let b=null; for(const o of bodies) if(o.state==='free'&&!o.done&&Math.abs(o.c[0])<.95&&Math.abs(o.c[2])<.95&&o.c[1]>this.y&&o.c[1]<this.y+1.1&&(!b||o.c[1]<b.c[1])) b=o;
       if(b&&Math.abs(b.c[0])<.95&&Math.abs(b.c[2])<.95&&b.c[1]>this.y&&b.c[1]<this.y+1.1&&b.speed()<.6){ this.settle=(this.settle||0)+h; if(this.settle>.3){ hd.st='in';hd.t=0;this.target=b;this.settle=0; if(this.mi!==b.mi) this.flush(null); this.colIM.material=bodyMat(b.mi); } } else this.settle=0;
       if(b&&b.P&&b.P.s>.78&&b.wireT) this.push(b,h,b.P.s,false); }
     else if(hd.st==='in'){ z=lerp(-1.95,0,easeIO(Math.min(1,hd.t/.45))); if(hd.t>=.45){hd.st='down';hd.t=0;AU.hum(true);} }
     else if(hd.st==='down'){ const b=this.target;
-      if(!b||b.state!=='free'||Math.abs(b.c[0])>1.1||Math.abs(b.c[2])>1.1||b.c[1]<this.y-.15){ this.flush(b); hd.st='up'; AU.hum(false); } // se salió de la rejilla: suelta lo que colgaba
+      if(!b||b.state!=='free'||Math.abs(b.c[0])>1.1||Math.abs(b.c[2])>1.1||b.c[1]<this.y-.15){ this.flush(b); if(b) b.done=true; hd.st='up'; AU.hum(false); } // se salió de la rejilla: suelta lo que colgaba
       else if(b.P.rigid){ y=Math.max(bot,y-.6*h); if(b.headT){ shatter(b); hd.st='up'; AU.hum(false); this.ot=0; } }
       else { const s=b.P.s; y=Math.max(bot,y-lerp(.2,.55,s)*h); this.push(b,h,s,b.headT||y<=bot+.001); } }
     else if(hd.st==='up'){ y=Math.min(2.9,y+1.6*h); if(y>=2.9){hd.st='out';hd.t=0;} }
@@ -49,5 +49,6 @@ registerMachine({ name:'Cortador de cubos',
     const d=addDebris('chunk'); CHUNK_MI=b.mi; d.mi=b.mi; d.vol=vol; d.x=cx; d.y=y; d.z=cz; d.vx=rnd(-.06,.06); d.vy=-rnd(.05,.25); d.vz=rnd(-.06,.06); d.r=cs*.47;
     d.sx=rnd(.86,1.02); d.sy=f*rnd(.9,1.04); d.sz=rnd(.86,1.02); d.qt.setFromEuler(_e.set(rnd(-.08,.08),rnd(-.15,.15),rnd(-.08,.08)));
     d.wx=firm?rnd(-.6,.6):rnd(-.15,.15); d.wy=rnd(-.3,.3); d.wz=firm?rnd(-.6,.6):rnd(-.15,.15); d.sq=firm?0:rnd(.15,.3); d.sqv=0; },
-  reset(){ if(this.len) this.len.fill(0); },
+  reset(){ if(this.len&&this.vol()>1e-6) this.flush(null); }, // lo que colgaba cae como cubos, nunca se borra
+  expel(){ if(this.len) this.flush(null); },
   slow(b){ return false; } });

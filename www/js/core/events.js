@@ -42,4 +42,4 @@ function cutBody(b,N,camO,push=1.6,lift=.6){ const P=b.P; if(P.rigid||b.m.glass)
   const Vp=bodyVol(b)+0; const c1=make(1),c2=make(-1),kv=Math.cbrt(Vp/Math.max(1e-6,bodyVol(c1)+bodyVol(c2))); c1.sc*=kv; c2.sc*=kv; // volumen exacto: las mitades suman lo que había
   const pan=screenPan(cc[0],cc[1],cc[2]); AU.swish(pan); AU.squelch(.7,P.s,bm,pan,10); H.medium(); shake=Math.max(shake,.03);
   if(bm.metal) sparks(cc[0],cc[1],cc[2],16,2.5); for(let i=0;i<6;i++) spawnDrop(cc[0],cc[1],cc[2],rnd(-1.5,1.5),rnd(.5,2),rnd(-1.5,1.5),rnd(.02,.04)*bsc,bmi,false,0,1,0,i%2?c1:c2);
-  enforceLimit(); next.t=.5; return true; }
+  enforceLimit(); next.t=.5; return [c1,c2]; }

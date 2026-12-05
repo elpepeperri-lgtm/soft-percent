@@ -6,7 +6,7 @@ const PED=new THREE.Group(); scene.add(PED);
   mesh(new THREE.CylinderGeometry(PED_R,PED_R,7.58,12,1,true,-w,2*w),M.marble,0,-1.42-3.79,0,PED); mesh(new THREE.CylinderGeometry(PED_R,PED_R,.17,12,1,true,-w,2*w),M.marble,0,-.085,0,PED); }
 mesh(new THREE.RingGeometry(HOLE.r,PED_R,128,6),M.marbleTop,0,0,0,PED).rotation.x=-Math.PI/2;
 for(const [y,h] of [[-.07,.14],[-2.4,.26]]) mesh(new THREE.CylinderGeometry(PED_R+.03,PED_R+.03,h,128,1,true),M.gold,0,y,0,PED);
-mesh(new THREE.TorusGeometry(PED_R,.05,12,160),M.gold,0,0,0,PED).rotation.x=Math.PI/2;
+mesh(new THREE.TorusGeometry(PED_R-.02,.075,14,160),M.gold,0,.015,0,PED).rotation.x=Math.PI/2; // borde dorado: también es un labio que no deja caer nada por el lado
 mesh(new THREE.CylinderGeometry(HOLE.r,HOLE.r,2.4,48,1,true),M.hole,0,-1.2,0,PED,false);
 mesh(new THREE.CircleGeometry(HOLE.r,32),M.black,0,-2.35,0,PED,false).rotation.x=-Math.PI/2;
 mesh(new THREE.TorusGeometry(HOLE.r+.14,.11,28,96),M.gold,HOLE.x,.06,HOLE.z,PED).rotation.x=Math.PI/2;

@@ -49,7 +49,7 @@ function cPlate(cx,cy,cz,hx,hy,hz,holes,o={}){ const box=cBox(cx,cy,cz,hx,hy,hz,
     let d=box.ev(px,py,pz,O_); for(const h of this.holes){ const dx=px-h.x,dz=pz-h.z,r=Math.sqrt(dx*dx+dz*dz)||1e-6,R=profAt(h.prof,Math.atan2(dz,dx)),dh=R-r;
       if(dh>d){d=dh;O_.nx=-dx/r;O_.ny=0;O_.nz=-dz/r;} } O_.vx=O_.vy=O_.vz=0; return d; }}); }
 
-COL.push(cGround(), cTorusY(HOLE.x,.06,HOLE.z,HOLE.r+.14,.11,{tag:'ring',fr:.7}), cHalfTube());
+COL.push(cGround(), cTorusY(HOLE.x,.06,HOLE.z,HOLE.r+.14,.11,{tag:'ring',fr:.7}), cTorusY(0,.015,0,PED_R-.02,.085,{tag:'rim',fr:.6}), cHalfTube());
 
 // empuje genérico para partículas sueltas (escombros, gotas, tiras)
 const PO={nx:0,ny:1,nz:0,d:0,hit:false};
