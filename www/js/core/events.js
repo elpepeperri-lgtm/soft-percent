@@ -1,0 +1,40 @@
+'use strict';
+/* ====================== eventos: impacto, fractura, corte, dados ====================== */
+const camPos=new V3();
+function screenPan(x,y,z){ _v.set(x,y,z).project(camera); return clamp(_v.x*.9,-1,1); }
+let hitStop=0,shake=0,flash=0;
+function onImpact(b,app){ const P=b.P,m=b.m,v=clamp((app-1)/6,0,1),pan=screenPan(b.ix,b.iy,b.iz);
+  if((P.rigid&&app>2.2)||(m.glass&&app>2.4)){ shatter(b,v); return; }
+  AU.thump(v,P.s,m,pan); AU.squelch(v,P.s,m,pan); if(m.snd.crunch) AU.crunch(v,pan,8+Math.round(v*10)); if(m.snd.ring&&P.s<.5) AU.ring(v,pan,m);
+  if(v>.55) H.heavy(); else if(v>.22) H.medium(); else H.light();
+   shake=Math.max(shake,.05*v+.01);
+  if(m.metal&&v>.5) sparks(b.ix,b.iy,b.iz,Math.round(2+6*v),1.5+2*v);
+  if(b.iy<.25&&Math.hypot(b.ix,b.iz)<PED_R-.1&&P.s>.3) paintSplat(b.ix,b.iz,(.1+.2*P.s)*b.scale*(.6+.6*v),m.splat,.5+.5*v);
+  if(m.snd.wet>.4&&P.s>.4&&v>.12){ const nd=Math.round(v*P.s*(m.metal?2.5:4)); for(let i=0;i<nd;i++){ const a=Math.random()*TAU,sp=rnd(.8,2.6)*v; spawnDrop(b.ix,b.iy+.05,b.iz,Math.cos(a)*sp,rnd(1,3)*v,Math.sin(a)*sp,rnd(.02,.05)*b.scale,b.mi,false); } }
+  if(b.bub.length&&v>.3) popBubble(b); }
+function shatter(b,v=.8){ const n=Math.round(clamp(20+b.V0*b.sc**3*40,18,40)),cx=b.c[0],cy=b.c[1],cz=b.c[2],ix=b.ix??cx,iy=b.iy??cy-b.rad,iz=b.iz??cz;
+  for(let i=0;i<n;i++){ const j=Math.floor(Math.random()*b.n)*3,f=rnd(.25,1),x=cx+(b.x[j]-cx)*f,y=cy+(b.x[j+1]-cy)*f,z=cz+(b.x[j+2]-cz)*f;
+    let dx=x-ix,dy=y-iy+.1,dz=z-iz; const l=Math.hypot(dx,dy,dz)||1,sp=rnd(1,3)*(.6+v*.5);
+    const d=addDebris('shard'); d.mi=b.mi; d.x=x;d.y=y;d.z=z; d.vx=b.vc[0]*.3+dx/l*sp; d.vy=Math.abs(b.vc[1])*.1+dy/l*sp+rnd(.2,1.3); d.vz=b.vc[2]*.3+dz/l*sp;
+    d.r=rnd(.05,.12)*b.scale*Math.cbrt(b.sc**3+.1); d.sx=rnd(.6,1.4); d.sy=rnd(.5,1.2); d.sz=rnd(.6,1.4); d.qt.random(); d.wx=rnd(-14,14); d.wy=rnd(-14,14); d.wz=rnd(-14,14); }
+  const pan=screenPan(cx,cy,cz); AU.crack(pan); AU.tinkle(m_(b).glass?26:18,pan,1); AU.thump(.7,0,b.m,pan); H.heavy(); H.burst(7,26);
+   shake=Math.max(shake,.09); flash=1; sparks(ix,iy,iz,16,3.5,b.m.glass?SPK_GLASS:SPK_GOLD); b.dispose(); next.t=.6; }
+const SPK_GLASS=[2,2.6,3],SPK_GOLD2=[3,2.4,1.2];
+const m_=b=>b.m;
+function dice(b,gy){ const cs=.3,out=[]; const x=b.x,n=b.n; const cells={};
+  for(let i=0;i<n;i++){ const cx=Math.round((x[3*i]-.15)/cs)*cs+.15,cz=Math.round((x[3*i+2]-.15)/cs)*cs+.15,k=cx.toFixed(2)+','+cz.toFixed(2); const c=cells[k]||(cells[k]={x:cx,z:cz,y0:1e9,y1:-1e9,n:0}); c.n++; c.y0=Math.min(c.y0,x[3*i+1]); c.y1=Math.max(c.y1,x[3*i+1]); }
+  for(const k in cells){ const c=cells[k]; if(c.n<2||Math.abs(c.x)>1||Math.abs(c.z)>1) continue; for(let y=Math.max(c.y0,gy+.16)+.12;y<=Math.max(c.y1,gy+.3)&&out.length<44;y+=cs) out.push([c.x,y,c.z]); }
+  if(!out.length) out.push([.15,gy+.3,.15]);
+  for(const [px,py,pz] of out){ const d=addDebris('cube'); d.mi=b.mi; d.x=px;d.y=py;d.z=pz; d.vx=rnd(-.2,.2); d.vy=Math.min(b.vc[1],-.5)+rnd(-.3,0); d.vz=rnd(-.2,.2); d.r=.12; d.wx=rnd(-1,1); d.wy=rnd(-1,1); d.wz=rnd(-1,1); d.sq=rnd(-.2,.2); d.sqv=rnd(-4,4); }
+  const pan=screenPan(b.c[0],b.c[1],b.c[2]); AU.zing(pan); AU.squelch(.8,.7,b.m,pan,12); H.burst(5,35); shake=Math.max(shake,.04); sparks(b.c[0],gy,b.c[2],14,1.5,SPK_GOLD2); b.dispose(); next.t=.6; }
+function cutBody(b,N,camO,push=1.6,lift=.6){ const P=b.P; if(P.rigid||b.m.glass){ shatter(b,.6); return; }
+  let np=0,cp=[0,0,0],cm=[0,0,0]; for(let i=0;i<b.n;i++){ const s=(b.x[3*i]-camO.x)*N.x+(b.x[3*i+1]-camO.y)*N.y+(b.x[3*i+2]-camO.z)*N.z; const t=s>=0?cp:cm; if(s>=0) np++; t[0]+=b.x[3*i];t[1]+=b.x[3*i+1];t[2]+=b.x[3*i+2]; }
+  const frac=np/b.n; if(frac<.12||frac>.88) return false; const V=b.V0*b.sc**3,Req=Math.cbrt(3*V/(4*Math.PI));
+  const bn=b.n,bk=b.k,bmi=b.mi,bsc=b.scale,bso=b.softO,vc=[b.vc[0],b.vc[1],b.vc[2]],cc=[b.c[0],b.c[1],b.c[2]],bm=b.m;
+  b.dispose(); // libera su espacio del pool antes de crear las dos mitades
+  const make=(c,f,sign)=>{ const r=Req*Math.cbrt(f),pos={x:c[0]/(bn*f),y:c[1]/(bn*f),z:c[2]/(bn*f)};
+    const s=new Soft(bk,bmi,bsc,pos,{sphere:r,flat:{x:-N.x*sign,y:-N.y*sign,z:-N.z*sign},vel:{x:vc[0]+N.x*sign*push,y:vc[1]+N.y*sign*push+lift,z:vc[2]+N.z*sign*push},soft:bso}); s.state='free'; s.toy=true; bodies.push(s); return s; };
+  make(cp,frac,1); make(cm,1-frac,-1);
+  const pan=screenPan(cc[0],cc[1],cc[2]); AU.swish(pan); AU.squelch(.7,P.s,bm,pan,10); H.medium(); shake=Math.max(shake,.03);
+  if(bm.metal) sparks(cc[0],cc[1],cc[2],16,2.5); for(let i=0;i<6;i++) spawnDrop(cc[0],cc[1],cc[2],rnd(-1.5,1.5),rnd(.5,2),rnd(-1.5,1.5),rnd(.02,.04)*bsc,bmi,false);
+  enforceLimit(); next.t=.5; return true; }
