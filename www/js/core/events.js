@@ -29,12 +29,17 @@ function dice(b,gy){ const cs=.3,out=[]; const x=b.x,n=b.n; const cells={};
   const pan=screenPan(b.c[0],b.c[1],b.c[2]); AU.zing(pan); AU.squelch(.8,.7,b.m,pan,12); H.burst(5,35); shake=Math.max(shake,.04); sparks(b.c[0],gy,b.c[2],14,1.5,SPK_GOLD2); b.dispose(); next.t=.6; }
 function cutBody(b,N,camO,push=1.6,lift=.6){ const P=b.P; if(P.rigid||b.m.glass){ shatter(b,.6); return; }
   let np=0,cp=[0,0,0],cm=[0,0,0]; for(let i=0;i<b.n;i++){ const s=(b.x[3*i]-camO.x)*N.x+(b.x[3*i+1]-camO.y)*N.y+(b.x[3*i+2]-camO.z)*N.z; const t=s>=0?cp:cm; if(s>=0) np++; t[0]+=b.x[3*i];t[1]+=b.x[3*i+1];t[2]+=b.x[3*i+2]; }
-  const frac=np/b.n; if(frac<.12||frac>.88) return false; const V=b.V0*b.sc**3,Req=Math.cbrt(3*V/(4*Math.PI));
-  const bn=b.n,bk=b.k,bmi=b.mi,bsc=b.scale,bso=b.softO,vc=[b.vc[0],b.vc[1],b.vc[2]],cc=[b.c[0],b.c[1],b.c[2]],bm=b.m;
+  const frac=np/b.n; if(frac<.1||frac>.9) return false;
+  // corte real: cada mitad es la esfera madre recortada por TODOS los planos (los de antes + este) → se puede rebanar cada vez más fino
+  const sc=b.sc,qt=b.quat,rot=(v)=>{ const qx=qt[0],qy=qt[1],qz=qt[2],qw=qt[3],tx=2*(qy*v[2]-qz*v[1]),ty=2*(qz*v[0]-qx*v[2]),tz=2*(qx*v[1]-qy*v[0]); return [v[0]+qw*tx+(qy*tz-qz*ty),v[1]+qw*ty+(qz*tx-qx*tz),v[2]+qw*tz+(qx*ty-qy*tx)]; };
+  const cl=b.clip||{R:b.Req,o:[0,0,0],planes:[]}, R=cl.R*sc, ow=rot(cl.o), S=[b.c[0]+ow[0]*sc,b.c[1]+ow[1]*sc,b.c[2]+ow[2]*sc];
+  const PL=cl.planes.map(L=>{ const nw=rot(L); return [nw[0],nw[1],nw[2],(L[3]-(L[0]*cl.o[0]+L[1]*cl.o[1]+L[2]*cl.o[2]))*sc]; });
+  const nl=Math.hypot(N.x,N.y,N.z)||1, nx=N.x/nl,ny=N.y/nl,nz=N.z/nl, d0=nx*(camO.x-S[0])+ny*(camO.y-S[1])+nz*(camO.z-S[2]);
+  const bk=b.k,bmi=b.mi,bsc=b.scale,bso=b.softO,vc=[b.vc[0],b.vc[1],b.vc[2]],cc=[b.c[0],b.c[1],b.c[2]],bm=b.m;
   b.dispose(); // libera su espacio del pool antes de crear las dos mitades
-  const make=(c,f,sign)=>{ const r=Req*Math.cbrt(f),pos={x:c[0]/(bn*f),y:c[1]/(bn*f),z:c[2]/(bn*f)};
-    const s=new Soft(bk,bmi,bsc,pos,{sphere:r,flat:{x:-N.x*sign,y:-N.y*sign,z:-N.z*sign},vel:{x:vc[0]+N.x*sign*push,y:vc[1]+N.y*sign*push+lift,z:vc[2]+N.z*sign*push},soft:bso}); s.state='free'; s.toy=true; bodies.push(s); return s; };
-  make(cp,frac,1); make(cm,1-frac,-1);
+  const make=(sign)=>{ const planes=PL.concat([[-nx*sign,-ny*sign,-nz*sign,-d0*sign]]);
+    const s=new Soft(bk,bmi,bsc,{x:S[0],y:S[1],z:S[2]},{clip:{R,planes},vel:{x:vc[0]+nx*sign*push,y:vc[1]+ny*sign*push+lift,z:vc[2]+nz*sign*push},soft:bso}); s.state='free'; s.toy=true; bodies.push(s); return s; };
+  make(1); make(-1);
   const pan=screenPan(cc[0],cc[1],cc[2]); AU.swish(pan); AU.squelch(.7,P.s,bm,pan,10); H.medium(); shake=Math.max(shake,.03);
   if(bm.metal) sparks(cc[0],cc[1],cc[2],16,2.5); for(let i=0;i<6;i++) spawnDrop(cc[0],cc[1],cc[2],rnd(-1.5,1.5),rnd(.5,2),rnd(-1.5,1.5),rnd(.02,.04)*bsc,bmi,false);
   enforceLimit(); next.t=.5; return true; }

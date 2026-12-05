@@ -45,13 +45,15 @@ class View{
     this.mesh=new THREE.Mesh(g,bodyMat(0)); this.mesh.castShadow=true; this.mesh.receiveShadow=true; this.mesh.frustumCulled=false; this.mesh.visible=false; scene.add(this.mesh); this.T=null; this.mi=-1; }
   bind(T,mi){ if(this.T!==T){ this.T=T; this.ia.array.set(T.ri); this.ia.clearUpdateRanges(); this.ia.addUpdateRange(0,T.ri.length); this.ia.needsUpdate=true; this.geo.setDrawRange(0,T.ri.length); }
     if(this.mi!==mi){ this.mi=mi; this.mesh.material=bodyMat(mi); } this.mesh.visible=true; }
-  draw(x,lam){ const T=this.T,n=T.n,ea=T.ea,eb=T.eb,E=T.E,tri=T.tri,rs=this.rs,nr=this.nr,acc=this.acc,cnt=this.cnt,pos=this.pa.array,nor=this.na.array;
+  draw(x,lam,cb){ const T=this.T,n=T.n,ea=T.ea,eb=T.eb,E=T.E,tri=T.tri,rs=this.rs,nr=this.nr,acc=this.acc,cnt=this.cnt,pos=this.pa.array,nor=this.na.array;
     acc.fill(0,0,3*n); cnt.fill(0,0,n);
     for(let e=0;e<E;e++){ const a=ea[e]*3,b=eb[e]*3; acc[a]+=x[b];acc[a+1]+=x[b+1];acc[a+2]+=x[b+2]; acc[b]+=x[a];acc[b+1]+=x[a+1];acc[b+2]+=x[a+2]; cnt[ea[e]]++; cnt[eb[e]]++; }
-    for(let i=0;i<n;i++){ const i3=3*i,c=1/cnt[i]; rs[i3]=x[i3]+(acc[i3]*c-x[i3])*lam; rs[i3+1]=x[i3+1]+(acc[i3+1]*c-x[i3+1])*lam; rs[i3+2]=x[i3+2]+(acc[i3+2]*c-x[i3+2])*lam; }
+    const cn=cb?cb.cutn:null,cw=cb?cb.cutw:null; for(let i=0;i<n;i++){ const i3=3*i,c=1/cnt[i],lam_=cn?lam*(1-.85*cw[i]):lam; rs[i3]=x[i3]+(acc[i3]*c-x[i3])*lam_; rs[i3+1]=x[i3+1]+(acc[i3+1]*c-x[i3+1])*lam_; rs[i3+2]=x[i3+2]+(acc[i3+2]*c-x[i3+2])*lam_; }
     nr.fill(0,0,3*n);
     for(let f=0;f<tri.length;f+=3){ const a=tri[f]*3,b=tri[f+1]*3,c=tri[f+2]*3,ux=rs[b]-rs[a],uy=rs[b+1]-rs[a+1],uz=rs[b+2]-rs[a+2],vx=rs[c]-rs[a],vy=rs[c+1]-rs[a+1],vz=rs[c+2]-rs[a+2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
       nr[a]+=nx;nr[a+1]+=ny;nr[a+2]+=nz; nr[b]+=nx;nr[b+1]+=ny;nr[b+2]+=nz; nr[c]+=nx;nr[c+1]+=ny;nr[c+2]+=nz; }
+    if(cn){ const q=cb.quat,qx=q[0],qy=q[1],qz=q[2],qw=q[3]; for(let i=0;i<n;i++){ const i3=3*i,vx=cn[i3],vy=cn[i3+1],vz=cn[i3+2],w=cw[i]; if(!w) continue; // normal de la cara de corte (girada con el cuerpo)
+        const tx=2*(qy*vz-qz*vy),ty=2*(qz*vx-qx*vz),tz=2*(qx*vy-qy*vx),l=Math.sqrt(nr[3*i]**2+nr[3*i+1]**2+nr[3*i+2]**2)||1; nr[i3]=nr[i3]*(1-w)+(vx+qw*tx+(qy*tz-qz*ty))*l*w; nr[i3+1]=nr[i3+1]*(1-w)+(vy+qw*ty+(qz*tx-qx*tz))*l*w; nr[i3+2]=nr[i3+2]*(1-w)+(vz+qw*tz+(qx*ty-qy*tx))*l*w; } }
     for(let i=0;i<n;i++){ const i3=3*i,l=1/(Math.sqrt(nr[i3]*nr[i3]+nr[i3+1]*nr[i3+1]+nr[i3+2]*nr[i3+2])||1); nr[i3]*=l;nr[i3+1]*=l;nr[i3+2]*=l;
       pos[i3]=rs[i3];pos[i3+1]=rs[i3+1];pos[i3+2]=rs[i3+2]; nor[i3]=nr[i3];nor[i3+1]=nr[i3+1];nor[i3+2]=nr[i3+2]; }
     for(let e=0;e<E;e++){ const a=ea[e]*3,b=eb[e]*3,o=3*(n+e),mx=(rs[a]+rs[b])*.5,my=(rs[a+1]+rs[b+1])*.5,mz=(rs[a+2]+rs[b+2])*.5;
@@ -64,7 +66,7 @@ class View{
 // pool de cuerpos: arreglos de física preasignados (3 activos + los que se están derritiendo)
 const SLOTS=[];
 function mkSlot(){ const N3=MAXN*3; return {x:new Float32Array(N3),p:new Float32Array(N3),v:new Float32Array(N3),gr:new Float32Array(N3),q:new Float32Array(N3),rn:new Float32Array(N3),dent:new Float32Array(MAXN),contact:new Uint8Array(MAXN),
-  cn:new Float32Array(N3),ca:new Float32Array(N3),sm:new Float32Array(N3),smc:new Float32Array(MAXN),el0:new Float32Array(MAXE),el:new Float32Array(MAXE),aqi:new Float64Array(9),cand:new Array(48).fill(null),view:new View(),busy:false}; }
+  cn:new Float32Array(N3),ca:new Float32Array(N3),sm:new Float32Array(N3),smc:new Float32Array(MAXN),el0:new Float32Array(MAXE),el:new Float32Array(MAXE),aqi:new Float64Array(9),cutn:new Float32Array(N3),cutw:new Float32Array(MAXN),cand:new Array(48).fill(null),view:new View(),busy:false}; }
 function getSlot(){ for(const s of SLOTS) if(!s.busy) return s;
   let victim=bodies.find(b=>b.state==='dying'||b.state==='melt')||bodies.find(b=>b.state==='free'&&b!==cur&&TCH.body!==b)||bodies[0];
   victim.dispose(); return getSlot(); }
@@ -72,14 +74,23 @@ function getSlot(){ for(const s of SLOTS) if(!s.busy) return s;
 class Soft{
   constructor(k,mi,scale,pos,o={}){
     this.id=++BID; this.k=k; this.mi=mi; this.m=MATS[mi]; this.scale=scale; this.softO=o.soft;
-    const T=this.T=topo(o.sphere?1:k), P=T.pos, n=this.n=T.n, sl=this.slot=getSlot(); sl.busy=true;
+    const T=this.T=topo(o.sphere||o.clip?1:k), P=T.pos, n=this.n=T.n, sl=this.slot=getSlot(); sl.busy=true;
     this.x=sl.x; this.p=sl.p; this.v=sl.v; this.gr=sl.gr; this.q=sl.q; this.rn=sl.rn; this.dent=sl.dent; this.contact=sl.contact; this.cn=sl.cn; this.ca=sl.ca;
-    this.sm=sl.sm; this.smc=sl.smc; this.el0=sl.el0; this.el=sl.el; this.aqi=sl.aqi; this.cand=sl.cand; this.nc=0; this.tri=T.tri; this.ea=T.ea; this.eb=T.eb;
-    const s=o.sphere?o.sphere/.5:scale, rot=o.rot||null, q=this.q;
+    this.cutn=sl.cutn; this.cutw=sl.cutw; this.hasCut=false; this.clip=null; this.sm=sl.sm; this.smc=sl.smc; this.el0=sl.el0; this.el=sl.el; this.aqi=sl.aqi; this.cand=sl.cand; this.nc=0; this.tri=T.tri; this.ea=T.ea; this.eb=T.eb;
+    const s=o.clip?o.clip.R/.5:o.sphere?o.sphere/.5:scale, rot=o.rot||null, q=this.q;
     let cx=0,cy=0,cz=0;
     for(let i=0;i<n;i++){ let x=P[3*i]*s,y=P[3*i+1]*s,z=P[3*i+2]*s; if(rot){const X=rot[0]*x+rot[1]*y+rot[2]*z,Y=rot[3]*x+rot[4]*y+rot[5]*z,Z=rot[6]*x+rot[7]*y+rot[8]*z;x=X;y=Y;z=Z;}
       q[3*i]=x;q[3*i+1]=y;q[3*i+2]=z;cx+=x;cy+=y;cz+=z; }
-    cx/=n;cy/=n;cz/=n; for(let i=0;i<n;i++){q[3*i]-=cx;q[3*i+1]-=cy;q[3*i+2]-=cz;}
+    if(o.clip){ const PL=o.clip.planes,cn=this.cutn; cn.fill(0,0,3*n); let px=0,py=0,pz=0,m=0; // trozo cortado: esfera recortada por TODOS sus planos de corte (forma de reposo real)
+      for(let i=0;i<n;i++){ let ok=true; for(const L of PL) if(q[3*i]*L[0]+q[3*i+1]*L[1]+q[3*i+2]*L[2]>L[3]){ ok=false; break; } if(ok){ px+=q[3*i];py+=q[3*i+1];pz+=q[3*i+2];m++; } }
+      if(m){ px/=m;py/=m;pz/=m; } cx=cy=cz=0;
+      for(let i=0;i<n;i++){ const i3=3*i; let t=1,best=null; for(const L of PL){ const sd=q[i3]*L[0]+q[i3+1]*L[1]+q[i3+2]*L[2]-L[3]; if(sd>0){ const den=(q[i3]-px)*L[0]+(q[i3+1]-py)*L[1]+(q[i3+2]-pz)*L[2]; if(den>1e-9){ const tj=(L[3]-(px*L[0]+py*L[1]+pz*L[2]))/den; if(tj<t){ t=Math.max(0,tj); best=L; } } } }
+        if(best){ q[i3]=px+(q[i3]-px)*t; q[i3+1]=py+(q[i3+1]-py)*t; q[i3+2]=pz+(q[i3+2]-pz)*t; cn[i3]=best[0]; cn[i3+1]=best[1]; cn[i3+2]=best[2]; this.hasCut=true; } // proyección radial: sin puntos encimados
+        cx+=q[i3];cy+=q[i3+1];cz+=q[i3+2]; } }
+    cx/=n;cy/=n;cz/=n;
+    if(this.hasCut){ const cn=this.cutn,cw=this.cutw,deg=new Float32Array(n),c0=new Float32Array(n); for(let i=0;i<n;i++){ c0[i]=cn[3*i]||cn[3*i+1]||cn[3*i+2]?1:0; cw[i]=c0[i]; deg[i]=1; } // peso de la cara: suave en el borde (sin dientes de sierra)
+      for(let e=0;e<T.E;e++){ const a=T.ea[e],b2=T.eb[e]; cw[a]+=c0[b2]; cw[b2]+=c0[a]; deg[a]++; deg[b2]++; } for(let i=0;i<n;i++){ const u=c0[i]?clamp((cw[i]/deg[i]-.4)/.6,0,1):0; cw[i]=u*u*(3-2*u); } }
+    if(o.clip){ this.clip={R:o.clip.R,o:[-cx,-cy,-cz],planes:o.clip.planes.map(L=>[L[0],L[1],L[2],L[3]-(L[0]*cx+L[1]*cy+L[2]*cz)])}; pos={x:pos.x+cx,y:pos.y+cy,z:pos.z+cz}; } for(let i=0;i<n;i++){q[3*i]-=cx;q[3*i+1]-=cy;q[3*i+2]-=cz;}
     this.V0=Math.abs(this.volOf(q)); this.Req=Math.cbrt(3*this.V0/(4*Math.PI));
     this.v.fill(0,0,3*n); this.dent.fill(0,0,n); this.contact.fill(0,0,n);
     for(let i=0;i<n;i++){ this.x[3*i]=pos.x+q[3*i]; this.x[3*i+1]=pos.y+q[3*i+1]; this.x[3*i+2]=pos.z+q[3*i+2]; }
@@ -213,7 +224,7 @@ class Soft{
   frame(){ const n=this.n,x=this.x; let cx=0,cy=0,cz=0,vx=0,vy=0,vz=0; for(let i=0;i<n;i++){cx+=x[3*i];cy+=x[3*i+1];cz+=x[3*i+2];vx+=this.v[3*i];vy+=this.v[3*i+1];vz+=this.v[3*i+2];}
     cx/=n;cy/=n;cz/=n; this.c[0]=cx;this.c[1]=cy;this.c[2]=cz; this.vc[0]=vx/n;this.vc[1]=vy/n;this.vc[2]=vz/n;
     let r=0,rm=0; for(let i=0;i<n;i++){ const dx=x[3*i]-cx,dy=x[3*i+1]-cy,dz=x[3*i+2]-cz,d=Math.sqrt(dx*dx+dy*dy+dz*dz); r+=d; if(d>rm) rm=d; } this.rad=r/n; this.radMax=rm;
-    this.view.draw(x,this.P?this.P.lam:.35); this.view.geo.boundingSphere.center.set(cx,cy,cz); this.view.geo.boundingSphere.radius=rm+.05;
+    this.view.draw(x,this.P?this.P.lam:.35,this.hasCut?this:null); this.view.geo.boundingSphere.center.set(cx,cy,cz); this.view.geo.boundingSphere.radius=rm+.05;
     if(this.P) for(let i=0;i<n;i++) if(this.dent[i]>0) this.dent[i]*=1-this.P.dentK; }
   speed(){ return Math.hypot(this.vc[0],this.vc[1],this.vc[2]); }
   dispose(){ if(this.state==='gone') return; this.view.hide(); this.slot.busy=false; this.state='gone'; for(const s of STR) if(s.b===this) s.dead=true; const i=bodies.indexOf(this); if(i>=0) bodies.splice(i,1); if(cur===this) cur=null; if(TCH.body===this) endGesture(); }
