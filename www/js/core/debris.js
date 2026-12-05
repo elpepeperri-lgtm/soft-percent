@@ -23,9 +23,16 @@ const BLOB_MAX=36; const blobGeo=(()=>{ const g=new THREE.BoxGeometry(1,1,1,6,6,
   for(let i=0;i<a.length;i+=3){ v.set(a[i],a[i+1],a[i+2]); c.copy(v).clampScalar(-.5+rr,.5-rr); v.sub(c).normalize().multiplyScalar(rr).add(c); a[i]=v.x;a[i+1]=v.y;a[i+2]=v.z; }
   g.computeVertexNormals(); return g; })();
 const shardIM=mkIM(shardGeo,SHARD_MAX), cubeIM=mkIM(cubeGeo,CUBE_MAX), blobIM=mkIM(blobGeo,BLOB_MAX);
+// trozo cortado (cortador de cubos): caras laterales planas de alambre, arriba/abajo rasgadas; se dibuja con el material REAL del cuerpo
+const CHUNK_MAX=36; let CHUNK_MI=0; const chunkGeo=(()=>{ const g=new THREE.BoxGeometry(1,1,1,6,6,6),a=g.attributes.position.array,rr=.07,v=new V3(),c=new V3();
+  for(let i=0;i<a.length;i+=3){ v.set(a[i],a[i+1],a[i+2]); c.copy(v).clampScalar(-.5+rr,.5-rr); v.sub(c).normalize().multiplyScalar(rr).add(c);
+    if(Math.abs(v.y)>.46){ const n=Math.sin(v.x*17.3+v.z*9.1)*.5+Math.sin(v.x*7.7-v.z*21.4)*.5; v.y+=Math.sign(v.y)*n*.035; } // rasgado
+    a[i]=v.x;a[i+1]=v.y;a[i+2]=v.z; }
+  g.computeVertexNormals(); return g; })();
+const chunkIM=new THREE.InstancedMesh(chunkGeo,bodyMat(0),CHUNK_MAX); chunkIM.count=0; chunkIM.castShadow=true; chunkIM.receiveShadow=true; chunkIM.frustumCulled=false; scene.add(chunkIM);
 const DEB=[], DPOOL=[];
-for(let i=0;i<SHARD_MAX+CUBE_MAX+BLOB_MAX+4;i++) DPOOL.push({qt:new THREE.Quaternion(),kind:'shard',mi:0,x:0,y:0,z:0,vx:0,vy:0,vz:0,r:.05,sx:1,sy:1,sz:1,wx:0,wy:0,wz:0,sq:0,sqv:0,t:0,sleep:false,dead:false});
-function addDebris(kind){ const max=kind==='cube'?CUBE_MAX:kind==='blob'?BLOB_MAX:SHARD_MAX; let cnt=0,old=-1; for(let i=0;i<DEB.length;i++) if(DEB[i].kind===kind){ cnt++; if(old<0) old=i; }
+for(let i=0;i<SHARD_MAX+CUBE_MAX+BLOB_MAX+CHUNK_MAX+4;i++) DPOOL.push({qt:new THREE.Quaternion(),kind:'shard',mi:0,x:0,y:0,z:0,vx:0,vy:0,vz:0,r:.05,sx:1,sy:1,sz:1,wx:0,wy:0,wz:0,sq:0,sqv:0,t:0,sleep:false,dead:false});
+function addDebris(kind){ const max=kind==='cube'?CUBE_MAX:kind==='blob'?BLOB_MAX:kind==='chunk'?CHUNK_MAX:SHARD_MAX; let cnt=0,old=-1; for(let i=0;i<DEB.length;i++) if(DEB[i].kind===kind){ cnt++; if(old<0) old=i; }
   if(cnt>=max){ const d=DEB[old]; for(let j=old;j<DEB.length-1;j++) DEB[j]=DEB[j+1]; DEB.length--; DPOOL.push(d); }
   const d=DPOOL.pop(); d.kind=kind; d.t=0; d.sleep=false; d.dead=false; d.sq=0; d.sqv=0; d.sx=d.sy=d.sz=1; d.qt.identity(); DEB.push(d); return d; }
 function compactDebris(){ let j=0; for(let i=0;i<DEB.length;i++){ const d=DEB[i]; if(d.dead) DPOOL.push(d); else DEB[j++]=d; } DEB.length=j; }
@@ -48,11 +55,13 @@ function debrisStep(dt){ const subs=2,h=dt/subs,g=9.8;
     if(d.kind!=='shard'){ const bl=d.kind==='blob'; d.sqv+=(-d.sq*(bl?110:260)-d.sqv*(bl?4.5:9))*dt; d.sq+=d.sqv*dt; d.sq=clamp(d.sq,bl?-.6:-.45,bl?.6:.45); }
     if(!d.sleep){ _q.setFromEuler(_e.set(d.wx*dt,d.wy*dt,d.wz*dt)); d.qt.premultiply(_q); } }
   compactDebris(); }
-function debrisRender(){ let ns=0,nc=0,nb=0; const ms=shardGeo.attributes.iMetal.array,mc=cubeGeo.attributes.iMetal.array,mb=blobGeo.attributes.iMetal.array;
+function debrisRender(){ let ns=0,nc=0,nb=0,nk=0; const ms=shardGeo.attributes.iMetal.array,mc=cubeGeo.attributes.iMetal.array,mb=blobGeo.attributes.iMetal.array;
   for(let i=0;i<DEB.length;i++){ const d=DEB[i]; if(d.dead) continue; const f=d.t>DEB_LIFE?Math.max(.001,1-(d.t-DEB_LIFE)/.9):1; _v.set(d.x,d.y,d.z); const m=MATS[d.mi];
     if(d.kind==='blob'){ if(nb>=BLOB_MAX) continue; const s=d.r*2.1*f; _s.set(s*(1-d.sq*.5),s*(1+d.sq),s*(1-d.sq*.5)); _m4.compose(_v,d.qt,_s); blobIM.setMatrixAt(nb,_m4); blobIM.setColorAt(nb,_c.set(m.color)); mb[nb]=m.metal?1:0; nb++; }
+    else if(d.kind==='chunk'){ if(nk>=CHUNK_MAX) continue; const s=d.r*2*f; _s.set(s*d.sx*(1-d.sq*.5),s*d.sy*(1+d.sq),s*d.sz*(1-d.sq*.5)); _m4.compose(_v,d.qt,_s); chunkIM.setMatrixAt(nk++,_m4); }
     else if(d.kind==='cube'){ if(nc>=CUBE_MAX) continue; const s=d.r*2.1*f; _s.set(s*(1-d.sq*.5),s*(1+d.sq),s*(1-d.sq*.5)); _m4.compose(_v,d.qt,_s); cubeIM.setMatrixAt(nc,_m4); cubeIM.setColorAt(nc,_c.set(m.color)); mc[nc]=m.metal?1:0; nc++; }
     else { if(ns>=SHARD_MAX) continue; _s.set(d.r*d.sx*f,d.r*d.sy*f,d.r*d.sz*f); _m4.compose(_v,d.qt,_s); shardIM.setMatrixAt(ns,_m4); shardIM.setColorAt(ns,_c.set(m.glass?0xe8f6ff:m.color)); ms[ns]=m.metal?1:0; ns++; } }
+  chunkIM.count=nk; if(nk){ chunkIM.material=bodyMat(CHUNK_MI); chunkIM.instanceMatrix.needsUpdate=true; }
   shardIM.count=ns; cubeIM.count=nc; blobIM.count=nb; imUpd(shardIM); imUpd(cubeIM); imUpd(blobIM); }
 function imUpd(im){ im.instanceMatrix.needsUpdate=true; if(im.instanceColor) im.instanceColor.needsUpdate=true; im.geometry.attributes.iMetal.needsUpdate=true; }
 
