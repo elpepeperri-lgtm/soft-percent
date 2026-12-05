@@ -15,34 +15,49 @@
 <canvas id="c"></canvas>
 
 <div id="hud">
-  <div id="top"><div id="title"><span id="pct">50%</span> SOFT</div></div>
   <button id="menuBtn" class="sq glass" aria-label="Menú"><i></i><i></i><i></i></button>
   <div id="recDot" class="glass hide"><b></b><span id="recT">0:00</span></div>
   <div id="bottom">
-    <div id="pick" class="glass hide"></div>
-    <div id="mach">
-      <button class="sq glass arrow" id="mPrev">‹</button>
-      <button class="sq glass" id="mName">Hueco clásico</button>
-      <button class="sq glass hide" id="mVar">★</button>
-      <button class="sq glass arrow" id="mNext">›</button>
-    </div>
-    <div id="slider"><div id="track"><div id="fill"></div></div><div id="thumb"></div></div>
+    <div id="title"><span id="pct">50%</span> SOFT</div>
+    <div id="slider" aria-label="Suavidad"><div id="track"><div id="fill"></div></div><div id="thumb"></div></div>
     <div id="row">
-      <button class="sq glass pill" id="bObj"><small>Objeto</small><span id="lObj">Cápsula</span></button>
-      <button class="sq glass pill" id="bMat"><small>Material</small><span id="lMat">Oro</span></button>
-      <button class="sq" id="bDrop">SOLTAR</button>
-      <button class="sq glass pill" id="bAuto"><small>Auto</small><span>∞</span></button>
-      <button class="sq glass pill" id="bLab"><small>Lab</small><span>⚗︎</span></button>
+      <button class="sq round" id="bMat" aria-label="Material y forma"><img id="matImg" alt=""><span class="badge" id="shpBadge"></span></button>
+      <button class="sq" id="bDrop" aria-label="Soltar"><svg viewBox="0 0 24 24"><path d="M12 3v11m0 0l-4.5-4.5M12 14l4.5-4.5" /><path d="M5 19.5h14" /></svg><span>SOLTAR</span></button>
+      <button class="sq round" id="bMach" aria-label="Máquina"><span id="machIco"></span></button>
     </div>
   </div>
 </div>
 
-<div id="menu" class="glass">
-  <button id="mZen" class="sq">Modo Zen</button>
-  <button id="mRep" class="sq" disabled>Repetición 0,25×</button>
-  <button id="mRec" class="sq">Grabar clip 9:16</button>
-  <button id="mTilt" class="sq">Inclinar el celular</button>
-  <button id="mClean" class="sq">Limpiar todo</button>
+<!-- hoja de material y forma: tarjetas grandes con vista 3D -->
+<div id="matSheet" class="sheet glass">
+  <div class="grab"></div>
+  <div class="cards" id="matCards"></div>
+  <div class="cards small" id="shpCards"></div>
+</div>
+
+<!-- hoja de máquinas -->
+<div id="machSheet" class="sheet glass">
+  <div class="grab"></div>
+  <div class="cards" id="machCards"></div>
+  <div class="molds hide" id="moldRow"></div>
+  <button class="hide" id="mName"></button><button class="hide" id="mVar"></button>
+</div>
+
+<!-- menú único: modos, fondos, sonido, auto, laboratorio -->
+<div id="menu" class="sheet glass">
+  <div class="grab"></div>
+  <div class="tiles">
+    <button id="mZen" class="tile sq"><b>🌙</b><small>Zen</small></button>
+    <button id="mRep" class="tile sq" disabled><b>⏪</b><small>Repetir</small></button>
+    <button id="mRec" class="tile sq"><b>⏺</b><small>Clip 9:16</small></button>
+    <button id="mTilt" class="tile sq"><b>📱</b><small>Inclinar</small></button>
+    <button id="bAuto" class="tile sq"><b>∞</b><small>Auto</small></button>
+    <button id="bLab" class="tile sq"><b>⚗️</b><small>Lab</small></button>
+    <button id="mClean" class="tile sq"><b>✨</b><small>Limpiar</small></button>
+  </div>
+  <div class="vol"><b>🔈</b><input type="range" id="volR" min="0" max="100" aria-label="Volumen"><b>🔊</b></div>
+  <div class="tiles" id="modeTiles"></div>
+  <div class="tiles" id="sceneTiles"></div>
 </div>
 
 <div id="labSheet" class="sheet glass">
@@ -55,6 +70,7 @@
   </div>
   <button class="bigbtn sq" id="surprise">Sorpréndeme ✦</button>
 </div>
+<div id="scrim"></div>
 
 <div id="toast" class="glass"></div>
 <div id="dbg" class="hide"></div>

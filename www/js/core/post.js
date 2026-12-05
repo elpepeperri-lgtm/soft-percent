@@ -15,7 +15,8 @@ function buildPost(){ const pr=curPR(),w=innerWidth,h=innerHeight; renderer.setP
   bloom=new UnrealBloomPass(new THREE.Vector2(w/2,h/2),.22,.45,5); const bs=bloom.setSize.bind(bloom); bloom.setSize=(W,Hh)=>bs(Math.max(4,W/2),Math.max(4,Hh/2)); composer.addPass(bloom); // bloom a media resolución
   outPass=new OutputPass(); patchOutput(outPass); composer.addPass(outPass); composer.setSize(w,h); }
 function applyQuality(){ const pr=curPR(); renderer.setPixelRatio(pr); renderer.setSize(innerWidth,innerHeight,false); composer.setPixelRatio(pr); composer.setSize(innerWidth,innerHeight);
-  bloom.enabled=Q.level>=3; Q.partMax=Q.level>=2?1:.5; Q.mcRes=Q.level>=2?32:Q.level>=1?28:22; // orden: resolución → bloom → partículas → MarchingCubes → sombras const ms=Q.level>=1?1024:512; Q.shadowEvery=Q.level>=1?1:2;
+  bloom.enabled=Q.level>=3; Q.partMax=Q.level>=2?1:.5; Q.mcRes=Q.level>=2?32:Q.level>=1?28:22; 
+  const ms=Q.level>=1?1024:512; Q.shadowEvery=Q.level>=1?1:2; // orden: resolución → bloom → partículas → MarchingCubes → sombras
   if(sun.shadow.mapSize.x!==ms){ sun.shadow.mapSize.set(ms,ms); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } }
   renderer.transmissionResolutionScale=Q.level>=5?.6:.45; }
 // promedio de 1 s: si pasa de 18 ms baja un nivel (resolución → bloom → partículas → sombras); si sobra, sube de a poco

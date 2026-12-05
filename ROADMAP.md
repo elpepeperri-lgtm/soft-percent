@@ -25,11 +25,11 @@ Para retomar: "continúa con el ROADMAP" → seguir desde la primera casilla sin
 - [ ] Pool de fluido (400) + hash espacial → se hacen junto con la prensa (fase 3)
 
 ## Fase 2 — Interfaz súper simple
-- [ ] Barra inferior con 3 cosas: círculo con mini vista 3D del material → hoja de tarjetas grandes · SOLTAR grande · ícono de máquina
-- [ ] Tocar la escena vacía suelta; deslizar a los lados cambia de máquina
-- [ ] Slider grueso (≥44 pt) con "% SOFT" arriba; tick háptico cada 1 % y detent fuerte en 0/25/50/75/100
-- [ ] Un solo menú arriba a la derecha: modos, fondos, volumen, auto, laboratorio
-- [ ] Íconos en vez de texto, áreas táctiles ≥48 pt, botones squishy con resorte, sonido y háptica
+- [x] Barra inferior con 3 cosas: círculo con mini vista 3D del material → hoja de tarjetas grandes · SOLTAR grande · ícono de máquina
+- [x] Tocar la escena vacía suelta; deslizar a los lados cambia de máquina
+- [x] Slider grueso (≥44 pt) con "% SOFT" arriba; tick háptico cada 1 % y detent fuerte en 0/25/50/75/100
+- [x] Un solo menú arriba a la derecha: modos, fondos, volumen, auto, laboratorio
+- [x] Íconos en vez de texto, áreas táctiles ≥48 pt, botones squishy con resorte, sonido y háptica
 
 ## Fase 3 — Máquinas realistas (cada una con su técnica, siempre conserva volumen)
 - [ ] Prensa hidráulica: acero oscuro, tornillos, pistón de cromo, manómetro; aplasta → el exceso sale como fluido PBF/SPH con MarchingCubes (28–32) → charco heightfield que gotea por el borde; 0 % explota y el manómetro salta

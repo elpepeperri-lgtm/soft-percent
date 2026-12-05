@@ -65,6 +65,9 @@ function ptrUp(e){ const pt=TCH.ptrs.get(e.pointerId); if(!pt) return; TCH.ptrs.
     let wv=cr.multiplyScalar(vx*k).add(cu.multiplyScalar(-vy*k)); if(wv.length()>14) wv.setLength(14); if(wv.length()>.6){ for(let i=0;i<b.n;i++){ b.v[3*i]+=wv.x*.9;b.v[3*i+1]+=wv.y*.9;b.v[3*i+2]+=wv.z*.9; } AU.swish(screenPan(b.c[0],b.c[1],b.c[2])); H.medium(); }
     else AU.squelch(.2,b.P.s,b.m,0,3); b.toy=b!==cur; }
   else if(TCH.mode==='press'&&TCH.body){ AU.squelch(.4,TCH.body.P.s,TCH.body.m,0,4); H.light(); }
+  else if(TCH.mode==='swipe'&&TCH.ptrs.size===0&&!TCH.cutDone.size){ const dx=pt.x-pt.x0,dy=pt.y-pt.y0,dt=now-pt.t0;
+    if(Math.hypot(dx,dy)<10&&dt<300) dropNow(); // tocar la escena vacía suelta
+    else if(Math.abs(dx)>70&&Math.abs(dx)>2*Math.abs(dy)&&dt<600){ setMachine(S.machine+(dx<0?1:-1)); AU.swish(dx<0?.5:-.5); H.medium(); toast(machine.name); } } // deslizar a los lados cambia de máquina
   if(TCH.ptrs.size===0||TCH.mode==='pinch'||TCH.mode==='wipe') endGesture(); }
 canvas.addEventListener('pointerup',ptrUp); canvas.addEventListener('pointercancel',ptrUp);
 function touchFrame(dt){ if(TCH.mode==='grab'&&TCH.body&&performance.now()-TCH.t0>280){ TCH.mode='press'; TCH.pressDepth=0; camera.getWorldDirection(_d); TCH.pressDir.set(_d.x,_d.y-1.4,_d.z).normalize(); H.medium(); AU.squelch(.35,TCH.body.P.s,TCH.body.m,0,3); }
